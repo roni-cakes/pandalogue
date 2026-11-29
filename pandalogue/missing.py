@@ -2,16 +2,26 @@
 
 import pandas as pd
 
-from base import BaseDescriber
-from utils import empty_mask, format_number, format_percent
+from .base import BaseDescriber
+from .utils import count_text, empty_mask, format_number, format_percent
 
 
 class MissingDescriber(BaseDescriber):
     """Counts empty cells in a column without raising TypeError."""
 
-    def describe(self, df: pd.DataFrame) -> list:
-        if self.column not in df.columns:
-            raise KeyError(f"Column {self.column!r} is not in the table.")
+    def describe(self, df: pd.DataFrame) -> list[str]:
+        """Generate a human-readable summary of empty values in the target column.
+
+        Args:
+            df: Input DataFrame containing the target column.
+
+        Returns:
+            A single-item list describing the count and share of empty cells.
+
+        Raises:
+            KeyError: If the configured column is not present in ``df``.
+        """
+        self._check_column(df)
 
         series = df[self.column]
         total = len(series)
@@ -29,5 +39,6 @@ class MissingDescriber(BaseDescriber):
         if empty_count == total:
             return [f"Every cell in {self.column} is empty ({k_fmt} of {k_fmt})."]
 
-        pct = format_percent((empty_count / total) * 100)
-        return [f"The {self.column} column has {k_fmt} empty cell(s) out of {total_fmt} ({pct})."]
+        pct = format_percent(empty_count, total)
+        empty_phrase = count_text(empty_count, "empty cell", "empty cells")
+        return [f"The {self.column} column has {empty_phrase} out of {total_fmt} ({pct})."]
