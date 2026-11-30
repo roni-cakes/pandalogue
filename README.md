@@ -163,10 +163,6 @@ pandalogue/
 │   ├── story.py          Story and DataStory
 │   └── utils.py          shared helpers (see below)
 ├── tests/                unit tests
-├── docs/
-│   ├── uml.md            class diagram
-│   ├── report2_notes.md  what changed after version one, and why
-│   └── report3_notes.md  the optional rules and the contract
 ├── contracts.py          the contract: every class, property and method (reference only)
 ├── demo.py               example usage
 ├── setup.py              packaging
