@@ -1,5 +1,5 @@
 """Tests for ``pandalogue.category.CategoryDescriber``."""
-
+"""M"""
 import pandas as pd
 import pytest
 
