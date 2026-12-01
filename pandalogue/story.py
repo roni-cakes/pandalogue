@@ -177,9 +177,10 @@ class DataStory:
             column name to its rule settings, for example
             ``{"wait_hours": {"bad_above": 3}}``. The settings are the ones
             ``RuleDescriber`` takes. Rules are optional: with none, the story
-            has no good or bad wording at all. A rule is only applied to a
-            number column (or numbers saved as text) that is being described,
-            so skipped ID columns ignore their rules.
+            has no good or bad wording at all. A rule only makes sense for a
+            number column (or numbers saved as text): giving a rule to a text
+            column raises a ``TypeError`` when you call ``tell``. Skipped ID
+            columns ignore their rules.
 
     Example:
         >>> import pandas as pd
@@ -358,8 +359,10 @@ class DataStory:
             Story: The sentences, grouped by column.
 
         Raises:
-            TypeError: If ``df`` is not a pandas DataFrame.
-            KeyError: If a requested column is not in the table.
+            TypeError: If ``df`` is not a pandas DataFrame, or a rule was set
+                for a column that does not hold numbers.
+            KeyError: If a requested column, or a column named in ``rules``,
+                is not in the table.
         """
         if not isinstance(df, pd.DataFrame):
             raise TypeError("DataStory needs a pandas DataFrame.")
@@ -477,4 +480,3 @@ class DataStory:
             f"max_sentences={self._max_sentences!r}, "
             f"rules={self.rules!r})"
         )
-
