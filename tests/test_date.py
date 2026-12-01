@@ -1,4 +1,6 @@
 """Tests for DateDescriber. Run from the project folder with: python -m pytest"""
+""""Tests for ``pandalogue.date.DateDescriber``."""
+""""""
 
 import pandas as pd
 import pytest
