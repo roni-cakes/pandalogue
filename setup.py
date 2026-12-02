@@ -4,7 +4,6 @@ from pathlib import Path
 
 from setuptools import find_packages, setup
 
-# The README becomes the description shown on the PyPI page.
 long_description = (Path(__file__).parent / "README.md").read_text(encoding="utf-8")
 
 setup(
@@ -17,13 +16,12 @@ setup(
     url="https://github.com/roni-cakes/pandalogue",
     license="MIT",
     packages=find_packages(exclude=["tests", "tests.*"]),
-    install_requires=["pandas"],
-    python_requires=">=3.8",
+    install_requires=["numpy>=1.22", "pandas>=2.0"],
+    python_requires=">=3.9",
     classifiers=[
         "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
+        "Programming Language :: Python :: 3 :: Only",
         "Intended Audience :: Education",
         "Topic :: Scientific/Engineering :: Information Analysis",
     ],
 )
-
