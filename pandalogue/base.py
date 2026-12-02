@@ -69,9 +69,15 @@ class BaseDescriber(ABC):
 
         Raises:
             KeyError: If the column is not in the table.
+            ValueError: If the table has more than one column with this name.
         """
         if self._column not in df.columns:
             raise KeyError(f"Column '{self._column}' was not found in the table.")
+        if list(df.columns).count(self._column) > 1:
+            raise ValueError(
+                f"The table has more than one column named '{self._column}'. "
+                "Rename the columns so each name is used once."
+            )
 
     def __repr__(self):
         """Return a short text such as ``NumberDescriber(column='grade')``."""
@@ -86,3 +92,4 @@ class BaseDescriber(ABC):
     def __hash__(self):
         """Keep describers usable in sets and as dictionary keys."""
         return hash((type(self).__name__, self._column))
+
