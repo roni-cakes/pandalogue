@@ -1,5 +1,5 @@
 """Tests for CategoryDescriber. Run from the project folder with: python -m pytest"""
-""""""
+
 import pandas as pd
 import pytest
 
@@ -8,12 +8,13 @@ from pandalogue.category import CategoryDescriber
 
 
 def test_is_a_base_describer():
-    """Verify that CategoryDescriber inherits from BaseDescriber."""
+    """Verify that CategoryDescriber is an instance of BaseDescriber."""
     assert isinstance(CategoryDescriber("pet"), BaseDescriber)
 
 
 def test_normal_column_gives_two_sentences():
-    """Verify a standard choice column produces a top-answer and breakdown sentence."""
+    """Verify that a normal column gives a most-common sentence and a shares
+    sentence."""
     df = pd.DataFrame({"pet": ["cat", "dog", "cat", "bird"]})
     assert CategoryDescriber("pet").describe(df) == [
         "The most common pet is cat, with 2 of 4 answers (50%).",
@@ -22,7 +23,7 @@ def test_normal_column_gives_two_sentences():
 
 
 def test_shares_are_listed_from_biggest_to_smallest():
-    """Verify answer shares in the breakdown are ordered from largest to smallest."""
+    """Verify that the shares sentence lists answers from biggest share to smallest."""
     df = pd.DataFrame({"pet": ["dog"] + ["cat"] * 3 + ["bird"] * 2})
     assert CategoryDescriber("pet").describe(df)[1] == (
         "Here is how the answers split: cat 50%, bird 33.3% and dog 16.7%."
@@ -30,7 +31,7 @@ def test_shares_are_listed_from_biggest_to_smallest():
 
 
 def test_tie_for_first_names_every_winner():
-    """Verify a tie for the highest count lists every tied answer in the first sentence."""
+    """Verify that a tie for most common names every tied answer in sentence one."""
     df = pd.DataFrame({"pet": ["cat", "dog", "cat", "dog", "bird"]})
     assert CategoryDescriber("pet").describe(df)[0] == (
         "The most common pet answers are cat and dog, each with 2 of 5 answers (40%)."
@@ -38,7 +39,7 @@ def test_tie_for_first_names_every_winner():
 
 
 def test_ties_do_not_depend_on_row_order():
-    """Verify tied results stay consistent regardless of row ordering."""
+    """Verify that tied answers give the same sentences whatever the row order is."""
     first = pd.DataFrame({"pet": ["dog", "cat", "dog", "cat"]})
     second = pd.DataFrame({"pet": ["cat", "dog", "cat", "dog"]})
     assert CategoryDescriber("pet").describe(first) == CategoryDescriber(
@@ -47,7 +48,7 @@ def test_ties_do_not_depend_on_row_order():
 
 
 def test_empty_cells_are_ignored():
-    """Verify None values are excluded from answer counts and percentages."""
+    """Verify that empty cells are left out of the answer count and the percentages."""
     df = pd.DataFrame({"pet": ["cat", None, "cat", "dog"]})
     assert CategoryDescriber("pet").describe(df)[0] == (
         "The most common pet is cat, with 2 of 3 answers (66.7%)."
@@ -55,7 +56,7 @@ def test_empty_cells_are_ignored():
 
 
 def test_all_empty_column():
-    """Verify a column containing only empty cells reports no answers to describe."""
+    """Verify that a column of only empty cells says it has no answers to describe."""
     df = pd.DataFrame({"pet": [None, None]}, dtype=object)
     assert CategoryDescriber("pet").describe(df) == [
         "The pet column has no answers to describe."
@@ -63,19 +64,19 @@ def test_all_empty_column():
 
 
 def test_single_value():
-    """Verify a single non-empty value reports that it is the only answer."""
+    """Verify that a column with one answer says it is the only answer."""
     df = pd.DataFrame({"pet": ["cat"]})
     assert CategoryDescriber("pet").describe(df) == ["The only answer in pet is cat."]
 
 
 def test_all_values_the_same():
-    """Verify repeated identical answers report that every answer matches."""
+    """Verify that a column of identical answers says every answer is that value."""
     df = pd.DataFrame({"pet": ["cat", "cat", "cat"]})
     assert CategoryDescriber("pet").describe(df) == ["Every answer in pet is cat."]
 
 
 def test_all_values_different():
-    """Verify unique non-repeating answers report that all answers differ."""
+    """Verify that a column of all different answers says so, with the count."""
     df = pd.DataFrame({"name": ["Ana", "Ben", "Cara"]})
     assert CategoryDescriber("name").describe(df) == [
         "All 3 answers in name are different from each other."
@@ -83,7 +84,8 @@ def test_all_values_different():
 
 
 def test_long_lists_are_shortened():
-    """Verify breakdowns exceeding MAX_SHOWN truncate remaining entries with a count."""
+    """Verify that a shares list of 8 answers is cut short after five and ends with
+    'and 3 more.'."""
     letters = list("ABCDEFGH")
     df = pd.DataFrame({"x": letters + ["A"]})  # A appears twice, 7 others once
     shares = CategoryDescriber("x").describe(df)[1]
@@ -92,7 +94,7 @@ def test_long_lists_are_shortened():
 
 
 def test_true_false_column_is_allowed():
-    """Verify boolean columns are supported by CategoryDescriber."""
+    """Verify that a True/False column is described like any other category column."""
     df = pd.DataFrame({"passed": [True, True, False]})
     assert CategoryDescriber("passed").describe(df) == [
         "The most common passed is True, with 2 of 3 answers (66.7%).",
@@ -101,7 +103,8 @@ def test_true_false_column_is_allowed():
 
 
 def test_category_dtype_is_allowed():
-    """Verify pandas categorical dtypes are supported by CategoryDescriber."""
+    """Verify that a pandas category dtype column is accepted and gives the usual
+    most-common sentence."""
     df = pd.DataFrame({"size": pd.Series(["S", "M", "M"], dtype="category")})
     assert CategoryDescriber("size").describe(df)[0] == (
         "The most common size is M, with 2 of 3 answers (66.7%)."
@@ -109,7 +112,7 @@ def test_category_dtype_is_allowed():
 
 
 def test_returns_list_of_strings():
-    """Verify describe() always returns a list containing only strings."""
+    """Verify that describe returns a list in which every item is a string."""
     df = pd.DataFrame({"pet": ["cat", "dog", "cat"]})
     result = CategoryDescriber("pet").describe(df)
     assert isinstance(result, list)
@@ -117,33 +120,36 @@ def test_returns_list_of_strings():
 
 
 def test_missing_column_raises_key_error():
-    """Verify describing a column not present in the DataFrame raises KeyError."""
+    """Verify that describing a column that is not in the table raises KeyError."""
     df = pd.DataFrame({"pet": ["cat"]})
     with pytest.raises(KeyError):
         CategoryDescriber("age").describe(df)
 
 
 def test_number_column_raises_type_error():
-    """Verify numeric columns raise TypeError in CategoryDescriber."""
+    """Verify that describing a numeric column raises TypeError."""
     df = pd.DataFrame({"grade": [1, 2, 3]})
     with pytest.raises(TypeError):
         CategoryDescriber("grade").describe(df)
 
 
 def test_repr_comes_from_the_parent():
-    """Verify repr() formats the class name and target column."""
+    """Verify that the repr shows the class name and column, as the parent defines."""
     assert repr(CategoryDescriber("pet")) == "CategoryDescriber(column='pet')"
 
 
 def test_different_kinds_are_not_equal():
-    """Verify describers of different classes are not considered equal."""
+    """Verify that a CategoryDescriber does not equal a MissingDescriber on one
+    column."""
     from pandalogue.missing import MissingDescriber
 
     assert CategoryDescriber("pet") != MissingDescriber("pet")
 
 
+# ---------- blank text is empty ----------
+
 def test_blank_text_is_ignored():
-    """Verify empty strings and whitespace-only strings are treated as empty."""
+    """Verify that empty and whitespace-only text answers are left out of the counts."""
     df = pd.DataFrame({"note": ["ok", "", "  ", "ok", "no"]})
     assert CategoryDescriber("note").describe(df) == [
         "The most common note is ok, with 2 of 3 answers (66.7%).",
@@ -152,11 +158,56 @@ def test_blank_text_is_ignored():
 
 
 def test_column_of_only_blank_text_has_no_answers():
-    """Verify a column made solely of blank strings reports no answers to describe."""
+    """Verify that a column of only blank text says it has no answers to describe."""
     df = pd.DataFrame({"note": ["", " ", "   "]})
     assert CategoryDescriber("note").describe(df) == [
         "The note column has no answers to describe."
     ]
+
+
+# ---------- categories that no cell uses ----------
+
+
+def test_unused_categories_are_not_answers():
+    """Verify that a category no cell uses is ignored, so one used answer is "every
+    answer"."""
+    df = pd.DataFrame({"c": pd.Categorical(["a", "a"], categories=["a", "b"])})
+    assert CategoryDescriber("c").describe(df) == ["Every answer in c is a."]
+
+
+def test_unused_categories_are_left_out_of_the_shares():
+    """Verify that a category with a count of 0 is not listed in the shares sentence."""
+    df = pd.DataFrame(
+        {"c": pd.Categorical(["a", "a", "b"], categories=["a", "b", "z"])}
+    )
+    assert CategoryDescriber("c").describe(df) == [
+        "The most common c is a, with 2 of 3 answers (66.7%).",
+        "Here is how the answers split: a 66.7% and b 33.3%.",
+    ]
+
+
+def test_only_unused_categories_means_no_answers():
+    """Verify that a category column whose cells are all empty says it has no
+    answers."""
+    df = pd.DataFrame({"c": pd.Categorical([None, None], categories=["a", "b"])})
+    assert CategoryDescriber("c").describe(df) == [
+        "The c column has no answers to describe."
+    ]
+
+
+def test_tiny_share_is_not_shown_as_zero_percent():
+    """Verify that an answer given once in 2001 shows as "<0.1%", not "0%"."""
+    df = pd.DataFrame({"c": ["a"] * 2000 + ["b"]})
+    assert CategoryDescriber("c").describe(df)[1] == (
+        "Here is how the answers split: a >99.9% and b <0.1%."
+    )
+
+
+def test_duplicate_column_names_raise_value_error():
+    """Verify that a table with two columns of the same name raises ValueError."""
+    df = pd.DataFrame([["x", "y"], ["z", "w"]], columns=["c", "c"])
+    with pytest.raises(ValueError, match="more than one column"):
+        CategoryDescriber("c").describe(df)
 
 
 def test_empty_dataframe_has_no_answers():
