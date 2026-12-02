@@ -15,6 +15,9 @@ import re
 import numpy as np
 import pandas as pd
 from pandas.api.types import (
+    is_bool_dtype,
+    is_complex_dtype,
+    is_numeric_dtype,
     is_object_dtype,
     is_string_dtype,
 )
@@ -28,7 +31,9 @@ def format_percent(part, whole):
     """Format a part of a whole as a readable percentage.
 
     The result contains at most one decimal place. Trailing zeroes and
-    unnecessary decimal points are removed.
+    unnecessary decimal points are removed. Very small non-zero shares
+    (below 0.05%) are shown as ``"<0.1%"``, and shares between 99.95% and
+    100% are shown as ``">99.9%"``.
 
     Args:
         part (int or float): The portion or value being measured.
@@ -36,7 +41,8 @@ def format_percent(part, whole):
             is returned as ``"0%"``.
 
     Returns:
-        str: The formatted percentage, such as ``"50%"`` or ``"33.3%"``.
+        str: The formatted percentage, such as ``"50%"``, ``"33.3%"``,
+            or ``"<0.1%"``.
 
     Example:
         >>> format_percent(1, 6)
@@ -44,10 +50,19 @@ def format_percent(part, whole):
         >>> format_percent(3, 6)
         '50%'
     """
+
     if whole == 0:
         return "0%"
-    text = f"{part / whole * 100:.1f}"
-    return text.rstrip("0").rstrip(".") + "%"
+    percent = 100.0 * part / whole
+    if 0 < percent < 0.05:
+        return "<0.1%"
+    if 99.95 <= percent < 100.0:
+        return ">99.9%"
+    rounded = round(percent, 1)
+    if rounded == int(rounded):
+        return f"{int(rounded)}%"
+    return f"{rounded:.1f}%"
+
 
 
 def format_number(value):
@@ -408,3 +423,11 @@ def looks_like_id(name):
     spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", str(name))
     words = [word for word in re.split(r"[^A-Za-z0-9]+", spaced.lower()) if word]
     return bool(words) and (words[0] == "id" or words[-1] == "id")
+
+def is_real_number_dtype(series):
+    """Return True if series holds real numbers (excluding booleans and complex numbers)."""
+    return (
+        is_numeric_dtype(series)
+        and not is_bool_dtype(series)
+        and not is_complex_dtype(series)
+    )
