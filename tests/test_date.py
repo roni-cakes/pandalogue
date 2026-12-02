@@ -153,3 +153,19 @@ def test_does_not_mutate_dataframe():
     snapshot = df.copy(deep=True)
     DateDescriber("when").describe(df)
     assert_frame_equal(df, snapshot)
+
+
+def test_whole_days_are_counted_not_rounded():
+    """Verify that a span of 1.5 days reads "1 day" because only whole days are counted."""
+    df = make(["2026-01-01 00:00", "2026-01-02 12:00"])
+    assert DateDescriber("when").describe(df)[0].endswith("(1 day).")
+
+
+def test_duplicate_column_names_raise_value_error():
+    """Verify that a table with two columns of the same name raises ValueError."""
+    values = pd.to_datetime(["2026-01-01", "2026-01-02"])
+    df = pd.DataFrame({"a": values, "b": values})
+    df.columns = ["when", "when"]
+    with pytest.raises(ValueError, match="more than one column"):
+        DateDescriber("when").describe(df)
+

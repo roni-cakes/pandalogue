@@ -174,4 +174,11 @@ def test_does_not_mutate_dataframe():
     snapshot = df.copy(deep=True)
     MissingDescriber("col").describe(df)
     pd.testing.assert_frame_equal(df, snapshot)
-    pd.testing.assert_frame_equal(df, snapshot)
+
+
+def test_duplicate_column_names_raise_value_error():
+    """Verify that a table with two columns of the same name raises ValueError."""
+    df = pd.DataFrame([[1, 2], [3, 4]], columns=["x", "x"])
+    with pytest.raises(ValueError, match="more than one column"):
+        MissingDescriber("x").describe(df)
+
