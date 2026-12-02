@@ -16,8 +16,8 @@ setup(
     url="https://github.com/roni-cakes/pandalogue",
     license="MIT",
     packages=find_packages(exclude=["tests", "tests.*"]),
-    install_requires=["numpy>=1.22", "pandas>=2.0"],
-    python_requires=">=3.9",
+    install_requires=["pandas>=3.0,<4"],
+    python_requires=">=3.11",
     classifiers=[
         "Programming Language :: Python :: 3",
         "Programming Language :: Python :: 3 :: Only",
