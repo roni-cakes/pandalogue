@@ -10,9 +10,9 @@ It describes association only and does not imply causation.
 
 import numpy as np
 import pandas as pd
-from pandas.api.types import is_bool_dtype, is_numeric_dtype
 
 from .base import BaseDescriber
+from .utils import is_real_number_dtype
 
 
 class RelationshipDescriber(BaseDescriber):
@@ -29,6 +29,8 @@ class RelationshipDescriber(BaseDescriber):
     Missing and infinite values are excluded before the comparison.
     At least ``MIN_ROWS`` usable rows are required. If either column
     has only one unique value, a correlation cannot be calculated.
+    Both columns must hold real numbers: text, True/False, dates and
+    complex numbers are refused with a ``TypeError``.
 
     The descriptions explain association between columns, not
     cause-and-effect relationships.
@@ -56,8 +58,8 @@ class RelationshipDescriber(BaseDescriber):
         """Initialize a describer for two different columns.
 
         Args:
-            column (str): Name of the first numerical column.
-            other (str): Name of the second numerical column.
+            column (str): Name of the first number column.
+            other (str): Name of the second number column.
 
         Raises:
             ValueError: If either column name is empty or both names
@@ -94,6 +96,12 @@ class RelationshipDescriber(BaseDescriber):
             str or None: ``"strong"`` for an absolute value of at least
             0.7, ``"moderate"`` for at least 0.4, ``"weak"`` for at
             least 0.2, or None when the value is below 0.2.
+
+        Example:
+            >>> RelationshipDescriber.strength_word(-0.75)
+            'strong'
+            >>> RelationshipDescriber.strength_word(0.1) is None
+            True
         """
         size = abs(correlation)
         if size >= 0.7:
@@ -120,8 +128,10 @@ class RelationshipDescriber(BaseDescriber):
 
         Raises:
             KeyError: If either requested column is missing.
-            TypeError: If either column contains non-numerical or Boolean
-                data.
+            ValueError: If the table has two columns with the same name as
+                either requested column.
+            TypeError: If either column does not hold real numbers (text,
+                True/False, dates and complex numbers are refused).
         """
         return self._measure(df)[0]
 
@@ -137,11 +147,15 @@ class RelationshipDescriber(BaseDescriber):
 
         Returns:
             list[str]: A list containing exactly one descriptive sentence.
+            When the columns cannot be compared (too few usable rows, or a
+            column that never changes) the sentence says why.
 
         Raises:
             KeyError: If either requested column is missing.
-            TypeError: If either column contains non-numerical or Boolean
-                data.
+            ValueError: If the table has two columns with the same name as
+                either requested column.
+            TypeError: If either column does not hold real numbers (text,
+                True/False, dates and complex numbers are refused).
         """
         correlation, problem = self._measure(df)
         if problem is not None:
@@ -158,10 +172,11 @@ class RelationshipDescriber(BaseDescriber):
     def _measure(self, df):
         """Prepare the columns and calculate their Spearman correlation.
 
-        The method checks that both columns exist and contain numerical,
-        non-Boolean data. It then removes rows with missing or infinite
-        values, checks the minimum row requirement, and verifies that
-        both columns contain more than one unique value.
+        The method checks that both columns exist exactly once and hold
+        real numbers (not text, True/False, dates or complex numbers). It
+        then removes rows with missing or infinite values, checks the
+        minimum row requirement, and verifies that both columns contain
+        more than one unique value.
 
         Args:
             df (pandas.DataFrame): DataFrame containing both columns.
@@ -174,15 +189,22 @@ class RelationshipDescriber(BaseDescriber):
 
         Raises:
             KeyError: If either requested column is missing.
-            TypeError: If the input columns are not numerical or are
-                Boolean.
+            ValueError: If either requested column name is used by more than
+                one column of the table.
+            TypeError: If either column does not hold real numbers.
         """
         self._check_column(df)
+        # BaseDescriber._check_column only looks at the first column, so the
+        # second one gets the same checks here.
         if self._other not in df.columns:
             raise KeyError(f"Column '{self._other}' was not found in the table.")
+        if list(df.columns).count(self._other) > 1:
+            raise ValueError(
+                f"The table has more than one column named '{self._other}'. "
+                "Rename the columns so each name is used once."
+            )
         for name in (self._column, self._other):
-            values = df[name]
-            if is_bool_dtype(values) or not is_numeric_dtype(values):
+            if not is_real_number_dtype(df[name]):
                 raise TypeError(f"Column '{name}' does not hold numbers.")
 
         x = df[self._column].astype(float).to_numpy()
