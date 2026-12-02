@@ -34,7 +34,7 @@ def test_everything_can_be_imported_from_the_package():
         RuleDescriber,
     ):
         assert issubclass(describer, BaseDescriber)
-    assert DataStory and Story
+    assert isinstance(DataStory, type) and isinstance(Story, type)
 
 
 def test_all_lists_only_real_names():
@@ -51,3 +51,20 @@ def test_version_matches_setup_py():
     setup_text = (Path(__file__).parent.parent / "setup.py").read_text(encoding="utf-8")
     version = re.search(r'version="([^"]+)"', setup_text).group(1)
     assert pandalogue.__version__ == version
+
+
+def test_all_lists_every_public_class_and_the_version():
+    """Verify that __all__ names every public class of the package and __version__."""
+    expected = {
+        "BaseDescriber", "CategoryDescriber", "DataStory", "DateDescriber",
+        "MissingDescriber", "NumberDescriber", "RelationshipDescriber",
+        "RuleDescriber", "Story", "__version__",
+    }
+    assert set(pandalogue.__all__) == expected
+
+
+def test_version_is_a_dotted_number_string():
+    """Verify that __version__ is text such as "0.1.0" (numbers separated by dots)."""
+    parts = pandalogue.__version__.split(".")
+    assert len(parts) >= 2
+    assert all(part.isdigit() for part in parts)
