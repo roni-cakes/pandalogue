@@ -44,9 +44,12 @@ CONVENTIONS (apply to every module)
     * Bad settings given to a constructor (empty name, impossible cutoffs,
       wrong type of setting) -> ValueError.
     * A column that is not in the table -> KeyError.
+    * A table in which the column's name is used by two or more columns
+      -> ValueError (rename the columns so each name is used once).
     * A column that holds the wrong kind of data for that describer
       (for example text given to NumberDescriber) -> TypeError.
-      True/False columns are NOT numbers.
+      True/False columns and complex-number columns are NOT numbers
+      (utils.is_real_number_dtype is the one shared rule for "real numbers").
     * There is no custom exception: the three standard ones above are the rules.
     * describe() returns a list of str. It always returns at least one
       sentence. It never changes the table it is given.
@@ -135,7 +138,8 @@ class IDescriber(ABC):
             one date     : "The only date in {name} is {d}."
             all the same : "Every date in {name} is {d}."
             otherwise    : "The dates in {name} run from {first} to {last} ({k} days)."
-        where the length is "1 day", "63 days", or "less than a day".
+        where the length counts whole days only: "1 day" (also for 1.5 days),
+        "63 days", or "less than a day".
         TypeError if the column is not a date column (text that looks like a
         date is NOT a date column).
 
@@ -163,8 +167,9 @@ class IDescriber(ABC):
         """Write sentences about the column.
 
         Returns a list of str (at least one sentence). Does not change df.
-        KeyError if the column is not in df; TypeError if the column holds
-        the wrong kind of data (see each class above).
+        KeyError if the column is not in df; ValueError if df has two columns
+        with that name; TypeError if the column holds the wrong kind of data
+        (see each class above).
         """
 
     @abstractmethod
@@ -220,9 +225,11 @@ class IRelationshipDescriber(IDescriber):
     The wording only says the columns move together. It NEVER says one causes
     the other.
 
-    KeyError if either column is not in df. TypeError if either column is not
-    numbers. repr is "RelationshipDescriber(column='a', other='b')"; equality
-    needs the same two columns in the same order.
+    KeyError if either column is not in df. ValueError if either name is used
+    by two or more columns of df. TypeError if either column is not real
+    numbers (text, True/False, dates and complex numbers are all refused).
+    repr is "RelationshipDescriber(column='a', other='b')"; equality needs the
+    same two columns in the same order.
     """
 
     MIN_ROWS = 5
@@ -290,7 +297,8 @@ class IRuleDescriber(IDescriber):
         both cutoffs  : "... are below 1 or above 9, which you set as bad."
         good_between  : "... are between 20 and 28, which you set as good."
         no numbers    : "The {name} column has no numbers to check against your rules."
-    KeyError if the column is not in df; TypeError if it is not numbers.
+    KeyError if the column is not in df; ValueError if df has two columns
+    with that name; TypeError if it is not real numbers.
 
     repr shows only the rules that were set, e.g.
     "RuleDescriber(column='wait_hours', bad_above=3)". Two RuleDescribers are
@@ -338,6 +346,9 @@ class IStory(ABC):
 
     Required concrete class:
         Story(left_out: int = 0)   (assigned person: Maria Taboclaon)
+
+    The constructor raises ValueError if left_out is not a whole number >= 0
+    (True/False fail).
 
     A topic is normally a column name. A sentence about two columns is filed
     under a topic such as "hours_studied and grade". A new story is empty.
@@ -442,7 +453,8 @@ class IStoryTeller(ABC):
            dropped.
     Rules for a column that is not in the table -> KeyError. Rules for a column
     that is not being described, or that was skipped, are ignored. A rule on a
-    column that is not numbers -> TypeError.
+    column that is not numbers -> TypeError. A table in which any two columns
+    share a name -> ValueError (checked before anything is described).
 
     tell() never changes the table it is given.
     """
@@ -492,14 +504,16 @@ class IStoryTeller(ABC):
     def describer_for(df: "pandas.DataFrame", column) -> IDescriber:
         """The describer that fits the column: NumberDescriber for "number" and
         "text_number", DateDescriber for "date", CategoryDescriber otherwise.
-        KeyError if the column is not in df."""
+        KeyError if the column is not in df; ValueError if df has two columns
+        with that name."""
 
     @abstractmethod
     def tell(self, df: "pandas.DataFrame") -> IStory:
         """Write the story for a table.
 
         TypeError if df is not a pandas DataFrame. KeyError if a requested
-        column (or a column in rules) is not in df."""
+        column (or a column in rules) is not in df. ValueError if df has two
+        columns with the same name."""
 
     @abstractmethod
     def __repr__(self) -> str:
@@ -517,6 +531,7 @@ class IStoryTeller(ABC):
 #   format_percent(part, whole) -> str      "50%", "16.7%"; "0%" if whole is 0
 #   format_number(value) -> str             "85", "200,082.46", "0.0002"
 #   join_with_and(items, limit=None) -> str "A, B and C"; "A, B and 2 more"
+#                                           (ValueError if limit is not a whole number >= 1)
 #   count_text(count, noun) -> str          "1 empty cell", "3 empty cells"
 #   infinite_note(count) -> str             "1 infinite value was left out."
 #
@@ -526,7 +541,12 @@ class IStoryTeller(ABC):
 #   drop_empty(series) -> Series
 #
 # Reading columns that are not what they look like:
-#   parse_number(text) -> float or None     plain numbers only; "007", "nan", "50%" -> None
+#   parse_number(text) -> float or None     plain numbers only (digits 0-9);
+#                                           "007", "nan", "50%" -> None
 #   text_to_numbers(series) -> Series or None   float column if EVERY filled cell is a number
 #   mixes_numbers_and_words(series) -> bool
 #   looks_like_id(name) -> bool             "id" is the first or last word of the name
+
+# One shared rule for "is this column real numbers?":
+#   is_real_number_dtype(series) -> bool    True for int/float (and nullable) columns;
+#                                           False for True/False, complex, text, dates
