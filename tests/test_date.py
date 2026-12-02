@@ -124,6 +124,8 @@ def test_missing_column_raises_key_error():
         pd.DataFrame({"when": [True, False]}),
     ],
 )
+
+
 def test_not_a_date_column_raises_type_error(df):
     """Verify that numeric, text and True/False columns each raise TypeError."""
     with pytest.raises(TypeError):
