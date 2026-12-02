@@ -7,7 +7,6 @@ with one value or all the same value, and the errors for columns that are not
 numbers.
 """
 
-
 import numpy as np
 import pandas as pd
 import pytest
