@@ -309,6 +309,19 @@ def test_left_out_can_be_set():
     assert Story(left_out=3).left_out == 3
 
 
+@pytest.mark.parametrize("bad", [-1, 2.5, "3", True, None])
+def test_bad_left_out_is_rejected(bad):
+    """Verify that a left_out that is not a whole number of 0 or more raises ValueError."""
+    with pytest.raises(ValueError):
+        Story(left_out=bad)
+
+
+def test_left_out_is_read_only():
+    """Verify that assigning to Story.left_out raises AttributeError."""
+    with pytest.raises(AttributeError):
+        Story().left_out = 5
+
+
 # ---------- DataStory: date columns ----------
 
 def test_date_columns_get_date_sentences():
@@ -527,9 +540,11 @@ def test_negative_links_are_reported():
 
 
 def test_columns_option_limits_relationships_too(students):
-    """Verify that the columns option also limits relationships to selected columns."""
-    story = DataStory(columns=["grade", "club"]).tell(students)
-    assert story.columns == ["grade", "club"]
+    """Verify that a relationship is only added when both of its columns were chosen."""
+    both = DataStory(columns=["hours_studied", "grade"]).tell(students)
+    assert both.columns == ["hours_studied", "grade", "hours_studied and grade"]
+    one = DataStory(columns=["hours_studied", "club"]).tell(students)
+    assert one.columns == ["hours_studied", "club"]
 
 
 # ---------- max_sentences ----------
@@ -711,7 +726,7 @@ def test_rules_on_two_columns(waits):
 
 
 def test_rule_comes_before_the_next_column(waits):
-    """Verify that adding a rule to wait_hours does not change the column order."""
+    """Verify that a rule sentence stays under its own column, so the column order is unchanged."""
     story = DataStory(rules={"wait_hours": {"bad_above": 3}}).tell(waits)
     assert story.columns[:2] == ["wait_hours", "grade"]
 
@@ -843,9 +858,9 @@ def test_duplicate_column_names_raise_value_error():
     """Verify that tell and describer_for raise ValueError for a repeated column
     name."""
     df = pd.DataFrame([[1, 2], [3, 4]], columns=["a", "a"])
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="same name"):
         DataStory().tell(df)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="more than one column"):
         DataStory.describer_for(df, "a")
 
 
@@ -856,3 +871,19 @@ def test_repeated_columns_are_described_once():
     story = DataStory(columns=["b", "b"], include_relationships=False).tell(df)
     assert len(story.for_column("b")) == 2
     assert DataStory(columns=["b", "b"]).columns == ["b"]
+
+
+def test_duplicate_names_are_refused_even_when_columns_are_chosen():
+    """Verify that a repeated column name raises ValueError even if only other columns are chosen."""
+    df = pd.DataFrame([[1, 2, 3], [4, 5, 6]], columns=["a", "a", "b"])
+    with pytest.raises(ValueError):
+        DataStory(columns=["b"]).tell(df)
+
+
+def test_a_limit_can_drop_the_skipped_id_sentence():
+    """Verify that a limit can drop the skipped-ID sentence: skipped is then empty and left_out counts it."""
+    df = pd.DataFrame({"id": [1, 2, 3], "x": [1, 2, 4]})
+    story = DataStory(max_sentences=2, include_relationships=False).tell(df)
+    assert story.skipped == []
+    assert story.left_out == 1
+    assert story.columns == ["x"]
