@@ -38,7 +38,7 @@ def test_everything_can_be_imported_from_the_package():
 
 
 def test_all_lists_only_real_names():
-     """Verify that every name listed in __all__ exists in the package."""
+    """Verify that every name listed in __all__ exists in the package."""
     for name in pandalogue.__all__:
         assert hasattr(pandalogue, name)
 
