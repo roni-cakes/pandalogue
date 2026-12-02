@@ -11,7 +11,7 @@ import numpy as np
 from pandas.api.types import is_bool_dtype, is_numeric_dtype
 
 from .base import BaseDescriber
-from .utils import format_number, format_percent, infinite_note
+from .utils import format_number, format_percent, infinite_note, is_real_number_dtype
 
 _INFINITY = float("inf")
 
@@ -244,7 +244,7 @@ class RuleDescriber(BaseDescriber):
         self._check_column(df)
         values = df[self._column]
         name = self._column
-        if is_bool_dtype(values) or not is_numeric_dtype(values):
+        if not is_real_number_dtype(values):
             raise TypeError(f"Column '{name}' does not hold numbers.")
 
         numbers = values.dropna().astype(float).to_numpy()
