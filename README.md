@@ -1,23 +1,25 @@
-# pandalogue
+ # pandalogue
 
 A Python library that turns a table of data into a short summary in plain English.
 
 Tables and charts are hard to read for people who do not code. pandalogue looks at a column and writes simple sentences about it, so programmers can explain their data and everyone else can understand it.
 
-> **Status: version 0.1.0.** All features below are not yet ready.
+> **Status: version 0.1.0.** All features below are ready. See `docs/report2_notes.md` for what changed after the first version and why.
 
 ## What it does
 
-1. Number columns: average, middle value (median), lowest, highest (`NumberDescriber`)
-2. Small numbers shown properly (`0.0002`, not `0`) and infinite values left out with a note
-3. Choice columns: most common answer and each share (`CategoryDescriber`)
-4. Empty cells, including blank text: how many and what percent (`MissingDescriber`)
-5. Date columns: where they start, end, and how many days (`DateDescriber`)
-6. How two number columns move together, never "causes" (`RelationshipDescriber`)
-7. Whole-table summary in one call (`DataStory` and `Story`)
-8. `DataStory` skips ID-like columns, reads numbers saved as text, warns about mixed columns
-9. `DataStory(max_sentences=8)` keeps only the most useful sentences
-10. **Optional** rules: you say what counts as good or bad (`RuleDescriber`)
+| Feature | Status |
+|---|---|
+| Number columns: average, middle value (median), lowest, highest (`NumberDescriber`) | Ready |
+| Small numbers shown properly (`0.0002`, not `0`) and infinite values left out with a note | Ready |
+| Choice columns: most common answer and each share (`CategoryDescriber`) | Ready |
+| Empty cells, including blank text: how many and what percent (`MissingDescriber`) | Ready |
+| Date columns: where they start, end, and how many days (`DateDescriber`) | Ready |
+| How two number columns move together, never "causes" (`RelationshipDescriber`) | Ready |
+| Whole-table summary in one call (`DataStory` and `Story`) | Ready |
+| `DataStory` skips ID-like columns, reads numbers saved as text, warns about mixed columns | Ready |
+| `DataStory(max_sentences=8)` keeps only the most useful sentences | Ready |
+| **Optional** rules: you say what counts as good or bad (`RuleDescriber`) | Ready |
 
 ## Installation
 
@@ -33,7 +35,7 @@ Until then, install it from GitHub:
 pip install git+https://github.com/roni-cakes/pandalogue.git
 ```
 
-It needs Python 3.8 or newer and installs `pandas` for you.
+It needs Python 3.9 or newer and installs `pandas` and `numpy` for you.
 
 ## Quick example
 
@@ -57,7 +59,7 @@ The average grade is 82.2, and the middle value is 85.
 The lowest grade is 62 and the highest is 98.
 ```
 
-Empty cells are ignored by `NumberDescriber`. The first sentence says "but" instead of "and" when a few huge or tiny values pull the average far from the middle value. A text column gives a clear `TypeError`, and a column that is not in the table gives a `KeyError`.
+Empty cells are ignored by `NumberDescriber`. The first sentence says "but" instead of "and" when a few huge or tiny values pull the average far from the middle value. A text, True/False or complex-number column gives a clear `TypeError`, a column that is not in the table gives a `KeyError`, and a table with two columns of the same name gives a `ValueError`.
 
 ### Describe a whole table in one call
 
@@ -139,7 +141,7 @@ RelationshipDescriber("hours_studied", "grade").describe(students)
 # ['hours_studied and grade tend to go up together (a strong link).']
 ```
 
-`CategoryDescriber` names at most 5 answers per sentence and sums up the rest as "and N more". It gives a `TypeError` for number columns, so use `NumberDescriber` for those. `DateDescriber` gives a `TypeError` for anything that is not a date column.
+`CategoryDescriber` names at most 5 answers per sentence and sums up the rest as "and N more". Categories that no row uses are ignored. It gives a `TypeError` for number columns, so use `NumberDescriber` for those. Shares are shown with at most one decimal; a share above zero is never shown as `0%` (it reads `<0.1%`). `DateDescriber` gives a `TypeError` for anything that is not a date column.
 
 For a longer walk-through, including a messy table, run the demo:
 
@@ -188,11 +190,13 @@ python -m pytest --doctest-modules pandalogue
 ## Contributors
 
 | Member | Owns | Tests |
-| --- | --- | --- |
-| Marc Ahron C. Alfar | `base.py`, `rule.py`, `contracts.py`, `requirements.txt`, `README.md`, `docs/`, `setup.py`, `demo.py`, PyPI upload | `test_base.py`, `test_rule.py` |
-| Mark Jay Macaya | `category.py`, `missing.py`, `date.py` | `test_category.py`, `test_missing.py`, `test_date.py` |
-| Maria Taboclaon | `story.py`, `number.py` | `test_story.py`, `test_number.py` |
-| Mc Lloyd Murillo | `utils.py`, `relationship.py`, `__init__.py` | `test_utils.py`, `test_relationship.py`, `test_init.py` |
+|---|---|---|
+| Marc Ahron C. Alfar (A) | `base.py` (`BaseDescriber`), `number.py` (`NumberDescriber`), `rule.py` (`RuleDescriber`), `contracts.py`, README, `docs/`, `setup.py`, PyPI upload | `test_base.py`, `test_number.py`, `test_rule.py` |
+| Mark Jay Macaya (B) | `category.py` (`CategoryDescriber`), `missing.py` (`MissingDescriber`), `date.py` (`DateDescriber`) | `test_category.py`, `test_missing.py`, `test_date.py` |
+| Maria Taboclaon (C) | `story.py` (`Story`, `DataStory`) | `test_story.py` |
+| Mc Lloyd Murillo (D) | `utils.py`, `relationship.py` (`RelationshipDescriber`), `__init__.py`, `demo.py` | `test_utils.py`, `test_relationship.py`, `test_init.py` |
+
+pandalogue is an independent library built on pandas. It is not part of the pandas project.
 
 ## License
 
