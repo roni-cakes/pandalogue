@@ -1,4 +1,3 @@
-"""Tests for ``pandalogue.date.DateDescriber``."""
 """Tests for DateDescriber. Run from the project folder with: python -m pytest"""
 
 import pandas as pd
@@ -8,48 +7,27 @@ from pandalogue.base import BaseDescriber
 from pandalogue.date import DateDescriber
 
 
-def test_missing_column_raises_key_error() -> None:
-    """Raise ``KeyError`` when the requested column is absent from the DataFrame."""
-    df = pd.DataFrame({"created": pd.to_datetime(["2026-01-01"])})
-    with pytest.raises(KeyError):
-        DateDescriber("other").describe(df)
 def make(values, name="when"):
-    """Create a single-column DataFrame with datetime values."""
+    """Build a one-column DataFrame whose values are converted with pd.to_datetime."""
     return pd.DataFrame({name: pd.to_datetime(values)})
 
 
-def test_string_date_raises_type_error() -> None:
-    """Raise ``TypeError`` when describing a column of date strings rather than datetimes."""
-    df = pd.DataFrame({"created": ["2026-01-01", "2026-01-02"]})
-    with pytest.raises(TypeError):
-        DateDescriber("created").describe(df)
 def test_is_a_base_describer():
-    """Verify that DateDescriber inherits from BaseDescriber."""
+    """Verify that DateDescriber is an instance of BaseDescriber."""
     assert isinstance(DateDescriber("when"), BaseDescriber)
 
 
-def test_no_dates_when_all_nat() -> None:
-    """Report no dates when all entries are missing or ``NaT``."""
-    df = pd.DataFrame({"created": pd.to_datetime([None, pd.NaT])})
-    assert DateDescriber("created").describe(df) == [
-        "The created column has no dates to describe."
-    ]
 def test_normal_column_gives_one_sentence():
-    """Verify a standard date column reports start date, end date, and day span."""
+    """Verify that a date column gives one sentence with first date, last date and
+    span."""
     df = make(["2026-01-01", "2026-02-10", "2026-03-05"])
     assert DateDescriber("when").describe(df) == [
         "The dates in when run from 2026-01-01 to 2026-03-05 (63 days)."
     ]
 
 
-def test_one_date_and_all_same() -> None:
-    """Distinguish a single valid date from multiple identical dates."""
-    df_one = pd.DataFrame({"d": pd.to_datetime(["2026-05-10", pd.NaT])})
-    assert DateDescriber("d").describe(df_one) == [
-        "The only date in d is 2026-05-10."
-    ]
 def test_order_of_rows_does_not_matter():
-    """Verify date range output is independent of row ordering."""
+    """Verify that unsorted dates give the same earliest-to-latest sentence."""
     df = make(["2026-03-05", "2026-01-01", "2026-02-10"])
     assert DateDescriber("when").describe(df)[0] == (
         "The dates in when run from 2026-01-01 to 2026-03-05 (63 days)."
@@ -57,71 +35,46 @@ def test_order_of_rows_does_not_matter():
 
 
 def test_one_day_is_singular():
-    """Verify a one-day difference uses singular '1 day'."""
+    """Verify that a one-day span is written as "(1 day)." in the singular."""
     df = make(["2026-01-01", "2026-01-02"])
     assert DateDescriber("when").describe(df)[0].endswith("(1 day).")
 
 
 def test_empty_cells_are_ignored():
-    """Verify NaT/None values are ignored when computing the date range."""
+    """Verify that empty cells are ignored when finding the first and last dates."""
     df = make(["2026-01-01", None, "2026-01-11"])
     assert DateDescriber("when").describe(df) == [
         "The dates in when run from 2026-01-01 to 2026-01-11 (10 days)."
     ]
 
-    df_same = pd.DataFrame({"d": pd.to_datetime(["2026-05-10", "2026-05-10"])})
-    assert DateDescriber("d").describe(df_same) == [
-        "Every date in d is 2026-05-10."
-    ]
-
 
 def test_all_empty_column():
-    """Verify a column of all missing/NaT dates reports no dates to describe."""
+    """Verify that a column of only empty cells says it has no dates to describe."""
     df = make([None, None])
     assert DateDescriber("when").describe(df) == [
         "The when column has no dates to describe."
     ]
 
 
-def test_range_days_and_time_included_when_non_midnight() -> None:
-    """Format date ranges in days or include times when timestamps are non-midnight."""
-    df_days = pd.DataFrame({"d": pd.to_datetime(["2026-01-01", "2026-03-05"])})
-    assert DateDescriber("d").describe(df_days) == [
-        "The dates in d run from 2026-01-01 to 2026-03-05 (63 days)."
-    ]
-
 def test_single_value():
-    """Verify a single non-null date reports it as the only date."""
+    """Verify that a column with one date says it is the only date."""
     df = make(["2026-05-01"])
     assert DateDescriber("when").describe(df) == [
         "The only date in when is 2026-05-01."
     ]
 
-    df_time = pd.DataFrame(
-        {"d": pd.to_datetime(["2026-01-01 08:30", "2026-01-01 12:00"])}
-    )
-    assert DateDescriber("d").describe(df_time) == [
-        "The dates in d run from 2026-01-01 08:30 to 2026-01-01 12:00 (less than a day)."
-    ]
 
 def test_all_values_the_same():
-    """Verify identical dates report that every date matches."""
+    """Verify that a column of identical dates says every date is that value."""
     df = make(["2026-05-01", "2026-05-01"])
     assert DateDescriber("when").describe(df) == [
         "Every date in when is 2026-05-01."
     ]
 
 
-def test_timezone_aware_column() -> None:
-    """Describe timezone-aware datetime columns accurately."""
-    df = pd.DataFrame(
-        {"d": pd.date_range("2026-01-01", periods=2, freq="1D", tz="UTC")}
-    )
-    assert DateDescriber("d").describe(df) == [
-        "The dates in d run from 2026-01-01 to 2026-01-02 (1 day)."
-    ]
 def test_times_are_shown_only_when_there_are_some():
-    """Verify non-midnight times are included in formatted date endpoints."""
+    """Verify that dates with non-midnight times are shown with their times (HH:MM) and
+    that the span counts whole days (2 days here)."""
     df = make(["2026-01-01 08:30", "2026-01-03 17:45"])
     assert DateDescriber("when").describe(df) == [
         "The dates in when run from 2026-01-01 08:30 to 2026-01-03 17:45 (2 days)."
@@ -129,7 +82,7 @@ def test_times_are_shown_only_when_there_are_some():
 
 
 def test_same_day_with_different_times():
-    """Verify sub-day spans on the same date report 'less than a day'."""
+    """Verify that two times on the same day give a span of "less than a day"."""
     df = make(["2026-01-01 08:00", "2026-01-01 17:00"])
     assert DateDescriber("when").describe(df) == [
         "The dates in when run from 2026-01-01 08:00 "
@@ -137,30 +90,28 @@ def test_same_day_with_different_times():
     ]
 
 
-def test_does_not_mutate_dataframe() -> None:
-    """Leave the input DataFrame unmodified after describing a column."""
 def test_midnight_only_hides_the_time():
-    """Verify midnight-only timestamps omit the time portion."""
+    """Verify that dates that are all at midnight are shown without any "00:00" time."""
     df = make(["2026-01-01 00:00:00", "2026-01-04 00:00:00"])
     assert "00:00" not in DateDescriber("when").describe(df)[0]
 
 
 def test_time_zone_aware_column_works():
-    """Verify timezone-aware datetime columns are described accurately."""
+    """Verify that a time-zone-aware (UTC) date column gives the right day span."""
     values = pd.to_datetime(["2026-01-01", "2026-01-31"]).tz_localize("UTC")
     df = pd.DataFrame({"when": values})
     assert DateDescriber("when").describe(df)[0].endswith("(30 days).")
 
 
 def test_returns_list_of_strings():
-    """Verify describe() returns a list of strings."""
+    """Verify that describe returns a list in which every item is a string."""
     result = DateDescriber("when").describe(make(["2026-01-01", "2026-01-05"]))
     assert isinstance(result, list)
     assert all(isinstance(sentence, str) for sentence in result)
 
 
 def test_missing_column_raises_key_error():
-    """Verify a missing column raises KeyError."""
+    """Verify that describing a column that is not in the table raises KeyError."""
     with pytest.raises(KeyError):
         DateDescriber("later").describe(make(["2026-01-01"]))
 
@@ -173,19 +124,32 @@ def test_missing_column_raises_key_error():
         pd.DataFrame({"when": [True, False]}),
     ],
 )
+
+
 def test_not_a_date_column_raises_type_error(df):
-    """Verify non-datetime columns (numbers, date strings, booleans) raise TypeError."""
+    """Verify that numeric, text and True/False columns each raise TypeError."""
     with pytest.raises(TypeError):
         DateDescriber("when").describe(df)
 
 
 def test_repr_comes_from_the_parent():
-    """Verify repr() formats the class name and column name."""
+    """Verify that the repr shows the class name and column, as the parent defines."""
     assert repr(DateDescriber("when")) == "DateDescriber(column='when')"
 
 
+def test_single_value_with_nat_ignored():
+    """Verify that a single valid date alongside NaT reports it as the only date."""
+    df = pd.DataFrame({"when": pd.to_datetime(["2026-05-10", pd.NaT])})
+    assert DateDescriber("when").describe(df) == [
+        "The only date in when is 2026-05-10."
+    ]
+
+
 def test_does_not_mutate_dataframe():
-    """Verify describe() leaves the input DataFrame unchanged."""
-    df = pd.DataFrame({"d": pd.to_datetime(["2026-01-01", "2026-01-02"])})
+    """Verify that describe leaves the input DataFrame unchanged."""
+    from pandas.testing import assert_frame_equal
+
+    df = pd.DataFrame({"when": pd.to_datetime(["2026-01-01", "2026-01-02"])})
     snapshot = df.copy(deep=True)
-    DateDescriber("d").describe(df)
+    DateDescriber("when").describe(df)
+    assert_frame_equal(df, snapshot)
