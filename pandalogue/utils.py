@@ -1,8 +1,8 @@
 """Provide shared helper functions for the pandalogue package.
 
 This module contains reusable utilities for formatting numbers and text,
-joining lists, identifying empty cells, and interpreting columns that
-contain numbers stored as text.
+joining lists, identifying empty cells, interpreting columns that
+contain numbers stored as text, and recognizing real-number columns.
 
 These helpers provide consistent behavior across the describer classes.
 In particular, empty_mask() establishes the shared rule for identifying
@@ -49,8 +49,9 @@ def format_percent(part, whole):
         '16.7%'
         >>> format_percent(3, 6)
         '50%'
+        >>> format_percent(1, 2001)
+        '<0.1%'
     """
-
     if whole == 0:
         return "0%"
     percent = 100.0 * part / whole
@@ -62,7 +63,6 @@ def format_percent(part, whole):
     if rounded == int(rounded):
         return f"{int(rounded)}%"
     return f"{rounded:.1f}%"
-
 
 
 def format_number(value):
@@ -115,12 +115,16 @@ def join_with_and(items, limit=None):
 
     Args:
         items (list): The items to join into a phrase.
-        limit (int, optional): Maximum number of items to display.
-            Any remaining items are counted instead.
+        limit (int, optional): Maximum number of items to display (1 or
+            more). Any remaining items are counted instead.
 
     Returns:
         str: A readable phrase. Examples include ``"A"``, ``"A and B"``,
         and ``"A, B and C"``. An empty collection returns an empty string.
+
+    Raises:
+        ValueError: If ``limit`` is given but is not a whole number of 1 or
+            more (True/False do not count).
 
     Example:
         >>> join_with_and(["A", "B", "C"])
@@ -128,6 +132,10 @@ def join_with_and(items, limit=None):
         >>> join_with_and(["A", "B", "C", "D"], limit=2)
         'A, B and 2 more'
     """
+    if limit is not None and (
+        isinstance(limit, bool) or not isinstance(limit, int) or limit < 1
+    ):
+        raise ValueError("limit must be a whole number of 1 or more.")
     texts = [str(item) for item in items]
     hidden = 0
     if limit is not None and len(texts) > limit:
@@ -267,9 +275,11 @@ def drop_empty(series):
 # Reading columns that are not what they look like
 # ---------------------------------------------------------------------------
 
-_NUMBER_PATTERN = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")
-_THOUSANDS_PATTERN = re.compile(r"^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$")
-_LEADING_ZERO_PATTERN = re.compile(r"^[+-]?0\d")
+# re.ASCII keeps "plain number" literal: only the digits 0-9 count, not digits
+# from other writing systems that Python's float() would also accept.
+_NUMBER_PATTERN = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$", re.ASCII)
+_THOUSANDS_PATTERN = re.compile(r"^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$", re.ASCII)
+_LEADING_ZERO_PATTERN = re.compile(r"^[+-]?0\d", re.ASCII)
 
 
 def parse_number(text):
@@ -280,7 +290,10 @@ def parse_number(text):
 
     Strings with leading-zero codes such as ``"007"`` are rejected
     because they may represent identifiers rather than quantities.
-    Words such as ``"nan"`` and ``"inf"`` are also rejected.
+    Words such as ``"nan"`` and ``"inf"`` are also rejected, and so are
+    digits from other writing systems (only 0-9 count). A number too big
+    for a float (``"1e999"``) comes back as ``inf``, which the describers
+    then leave out and mention in a note.
 
     Args:
         text (str): The text containing a possible numerical value.
@@ -424,8 +437,29 @@ def looks_like_id(name):
     words = [word for word in re.split(r"[^A-Za-z0-9]+", spaced.lower()) if word]
     return bool(words) and (words[0] == "id" or words[-1] == "id")
 
+
 def is_real_number_dtype(series):
-    """Return True if series holds real numbers (excluding booleans and complex numbers)."""
+    """Check whether a column holds real numbers.
+
+    Whole numbers, decimals and the nullable pandas number types (such as
+    ``Int64``) count. True/False and complex-number columns do not, even
+    though pandas calls them numeric, because the describers cannot average
+    them. Every describer that needs numbers uses this one rule, so they all
+    agree.
+
+    Args:
+        series (pandas.Series): The column to examine.
+
+    Returns:
+        bool: True if the column holds real numbers, otherwise False.
+
+    Example:
+        >>> import pandas as pd
+        >>> is_real_number_dtype(pd.Series([1, 2.5]))
+        True
+        >>> is_real_number_dtype(pd.Series([True, False]))
+        False
+    """
     return (
         is_numeric_dtype(series)
         and not is_bool_dtype(series)

@@ -2,7 +2,8 @@
 
 These tests verify number and percentage formatting, text joining,
 empty-cell detection, number parsing, text-to-number conversion,
-mixed-value detection, ID-column recognition, and infinite-value notes.
+mixed-value detection, ID-column recognition, infinite-value notes,
+and the real-number column check.
 
 Run from the project folder with:
     python -m pytest tests/test_utils.py -v
@@ -20,6 +21,7 @@ from pandalogue.utils import (
     format_number,
     format_percent,
     infinite_note,
+    is_real_number_dtype,
     join_with_and,
     looks_like_id,
     mixes_numbers_and_words,
@@ -41,6 +43,21 @@ from pandalogue.utils import (
 )
 def test_format_percent(part, whole, expected):
     """Verify that percentages are formatted with at most one decimal place."""
+    assert format_percent(part, whole) == expected
+
+
+@pytest.mark.parametrize(
+    "part, whole, expected",
+    [
+        (1, 2001, "<0.1%"),
+        (1999, 2000, ">99.9%"),
+        (2000, 2000, "100%"),
+        (1, 1000, "0.1%"),
+        (3, 2, "150%"),
+    ],
+)
+def test_format_percent_never_hides_a_small_or_nearly_full_share(part, whole, expected):
+    """Verify that a share above 0 is never "0%" and a share below the whole is never "100%"."""
     assert format_percent(part, whole) == expected
 
 
@@ -85,6 +102,13 @@ def test_join_with_and_limit_not_reached_changes_nothing():
     assert join_with_and(["A", "B", "C"], limit=3) == "A, B and C"
 
 
+@pytest.mark.parametrize("bad_limit", [0, -1, 2.5, "3", True])
+def test_join_with_and_rejects_a_bad_limit(bad_limit):
+    """Verify that a limit that is not a whole number of 1 or more raises ValueError."""
+    with pytest.raises(ValueError):
+        join_with_and(["A", "B"], limit=bad_limit)
+
+
 def test_count_text_singular():
     """Verify that a count of one uses the singular noun."""
     assert count_text(1, "empty cell") == "1 empty cell"
@@ -103,6 +127,14 @@ def test_format_number_matches_number_describer_rules():
     assert format_number(85.0) == "85"
     assert format_number(0.0002) == "0.0002"
     assert format_number(2000000) == "2,000,000"
+
+
+def test_format_number_handles_negative_zero_and_not_finite_values():
+    """Verify that zero shows as 0 and nan and infinity are written as plain text."""
+    assert format_number(0) == "0"
+    assert format_number(-0.0) == "0"
+    assert format_number(float("nan")) == "nan"
+    assert format_number(float("inf")) == "inf"
 
 
 # ---------- the shared "is this empty?" rule ----------
@@ -181,10 +213,10 @@ def test_parse_number_accepts_plain_numbers(text, expected):
 
 @pytest.mark.parametrize(
     "text",
-    ["abc", "", "12abc", "007", "nan", "inf", "1,2", "$5", "50%", "1 000"],
+    ["abc", "", "12abc", "007", "nan", "inf", "1,2", "$5", "50%", "1 000", "\u0661\u0662"],
 )
 def test_parse_number_rejects_everything_else(text):
-    """Verify that invalid numbers, words, and ID-like codes are rejected."""
+    """Verify that invalid numbers, words, ID-like codes and non-ASCII digits are rejected."""
     assert parse_number(text) is None
 
 
@@ -306,3 +338,33 @@ def test_infinite_note_singular():
 def test_infinite_note_plural(count):
     """Verify that multiple excluded infinite values use the plural sentence."""
     assert infinite_note(count) == f"{count} infinite values were left out."
+
+
+# ---------- is_real_number_dtype ----------
+@pytest.mark.parametrize(
+    "series",
+    [
+        pd.Series([1, 2, 3]),
+        pd.Series([1.5, None]),
+        pd.Series([1, None], dtype="Int64"),
+        pd.Series([0.5, 1.5], dtype="Float64"),
+    ],
+)
+def test_real_number_columns_are_recognized(series):
+    """Verify that integer, float and nullable number columns count as real numbers."""
+    assert is_real_number_dtype(series)
+
+
+@pytest.mark.parametrize(
+    "series",
+    [
+        pd.Series([True, False]),
+        pd.Series([True, None], dtype="boolean"),
+        pd.Series([1 + 2j, 3j]),
+        pd.Series(["1", "2"]),
+        pd.Series(pd.to_datetime(["2026-01-01", "2026-01-02"])),
+    ],
+)
+def test_other_columns_are_not_real_numbers(series):
+    """Verify that True/False, complex, text and date columns do not count as real numbers."""
+    assert not is_real_number_dtype(series)

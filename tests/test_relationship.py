@@ -175,7 +175,7 @@ def test_a_column_that_never_changes():
 
 
 def test_correlation_is_a_number_between_minus_one_and_one():
-    """Verify that the calculated correlation has the expected numerical value."""
+    """Verify that perfectly opposite columns give a correlation of -1.0 (the lowest possible)."""
     df = pd.DataFrame({"a": [1, 2, 3, 4, 5], "b": [5, 4, 3, 2, 1]})
     assert RelationshipDescriber("a", "b").correlation(df) == pytest.approx(-1.0)
 
@@ -262,3 +262,50 @@ def test_works_in_a_set():
         RelationshipDescriber("a", "b"),
         RelationshipDescriber("a", "b")
     }) == 1
+
+
+def test_complex_number_column_raises_type_error():
+    """Verify that a complex-number column raises TypeError instead of dropping its imaginary part."""
+    df = pd.DataFrame({"a": [1 + 1j, 2, 3, 4, 5, 6], "b": [1, 2, 3, 4, 5, 6]})
+    with pytest.raises(TypeError):
+        RelationshipDescriber("a", "b").describe(df)
+    with pytest.raises(TypeError):
+        RelationshipDescriber("b", "a").correlation(df)
+
+
+def test_date_column_raises_type_error():
+    """Verify that a date column is not a number column and raises TypeError."""
+    df = pd.DataFrame({
+        "a": pd.to_datetime(["2026-01-0%d" % day for day in range(1, 6)]),
+        "b": [1, 2, 3, 4, 5],
+    })
+    with pytest.raises(TypeError):
+        RelationshipDescriber("a", "b").describe(df)
+
+
+@pytest.mark.parametrize("repeated", ["a", "b"])
+def test_duplicate_column_names_raise_value_error(repeated):
+    """Verify that a repeated name for either the first or the second column raises ValueError."""
+    base = pd.DataFrame({"a": [1, 2, 3, 4, 5], "b": [2, 1, 4, 3, 5]})
+    df = pd.concat([base, base[[repeated]]], axis=1)
+    with pytest.raises(ValueError, match="more than one column"):
+        RelationshipDescriber("a", "b").describe(df)
+
+
+def test_nullable_number_columns_work():
+    """Verify that nullable Int64 columns with an empty cell are compared on the filled rows."""
+    df = pd.DataFrame({
+        "a": pd.array([1, 2, 3, 4, 5, 6, None], dtype="Int64"),
+        "b": pd.array([2, 4, 6, 8, 10, 12, 14], dtype="Int64"),
+    })
+    assert RelationshipDescriber("a", "b").describe(df) == [
+        "a and b tend to go up together (a strong link)."
+    ]
+
+
+def test_does_not_mutate_dataframe():
+    """Verify that describe leaves the input DataFrame unchanged."""
+    df = pd.DataFrame({"a": [1, 2, 3, 4, 5, None], "b": [2, 1, 4, 3, 5, 6]})
+    snapshot = df.copy(deep=True)
+    RelationshipDescriber("a", "b").describe(df)
+    pd.testing.assert_frame_equal(df, snapshot)
