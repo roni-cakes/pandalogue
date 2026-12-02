@@ -10,11 +10,7 @@ from collections import namedtuple
 from itertools import combinations
 
 import pandas as pd
-from pandas.api.types import (
-    is_bool_dtype,
-    is_datetime64_any_dtype,
-    is_numeric_dtype,
-)
+from pandas.api.types import is_datetime64_any_dtype
 
 from .category import CategoryDescriber
 from .date import DateDescriber
@@ -22,7 +18,13 @@ from .missing import MissingDescriber
 from .number import NumberDescriber
 from .relationship import RelationshipDescriber
 from .rule import RuleDescriber
-from .utils import count_empty, looks_like_id, mixes_numbers_and_words, text_to_numbers, is_real_number_dtype
+from .utils import (
+    count_empty,
+    is_real_number_dtype,
+    looks_like_id,
+    mixes_numbers_and_words,
+    text_to_numbers,
+)
 
 
 class Story:
@@ -56,7 +58,13 @@ class Story:
         Args:
             left_out (int): How many sentences were dropped before the story
                 was built. Default is 0.
+
+        Raises:
+            ValueError: If ``left_out`` is not a whole number of 0 or more
+                (True/False do not count).
         """
+        if isinstance(left_out, bool) or not isinstance(left_out, int) or left_out < 0:
+            raise ValueError("left_out must be a whole number of 0 or more.")
         self._parts = {}
         self._skipped = []
         self._left_out = left_out
@@ -71,7 +79,12 @@ class Story:
             column (str): The topic the sentences are about.
             sentences (str or list[str]): One sentence or a list of them.
             skipped (bool): True when the column was skipped on purpose and
-                the sentence only says so.
+                the sentence only says so. A column is listed in
+                ``skipped`` only once, however often it is marked.
+
+        Raises:
+            TypeError: If ``sentences`` is neither text nor something that
+                can be looped over (such as a list).
         """
         if isinstance(sentences, str):
             sentences = [sentences]
@@ -209,23 +222,27 @@ class DataStory:
     ):
         """Set up the story teller. See the class help for the arguments.
 
+        A single column name given as text is treated as a list of one, and a
+        column named twice in ``columns`` is described once.
+
         Raises:
             ValueError: If ``max_sentences`` is not a whole number of 1 or
-                more, or ``rules`` is not a dictionary of rule settings (the
-                settings are checked right away, so a mistake shows up here and
-                not later).
+                more (True/False do not count), or ``rules`` is not a
+                dictionary of rule settings (the settings, including unknown
+                setting names, are checked right away, so a mistake shows up
+                here and not later).
+            TypeError: If ``columns`` is not text, None or something that can
+                be looped over (a list, for example).
         """
         if isinstance(columns, str):
             columns = [columns]
-        elif columns is not None:
-            columns = list(dict.fromkeys(columns))
-            
         if max_sentences is not None and (
             isinstance(max_sentences, bool)
             or not isinstance(max_sentences, int)
             or max_sentences < 1
         ):
             raise ValueError("max_sentences must be a whole number of 1 or more.")
+        # A column named twice is described once; first-given order is kept.
         self._columns = None if columns is None else list(dict.fromkeys(columns))
         self._include_missing = bool(include_missing)
         self._skip_ids = bool(skip_ids)
@@ -246,6 +263,7 @@ class DataStory:
 
         Returns:
             dict: Column name -> ``RuleDescriber`` (empty when there are no rules).
+            Each ``RuleDescriber`` is built here, so its own checks run now.
 
         Raises:
             ValueError: If ``rules`` or any of its settings are not valid.
@@ -312,6 +330,8 @@ class DataStory:
         Returns:
             str: ``"number"``, ``"date"``, ``"text_number"`` (numbers saved as
             text), ``"mixed"`` (numbers and words together), or ``"category"``.
+            True/False columns (and anything else, such as complex numbers)
+            are ``"category"``.
         """
         if is_real_number_dtype(series):
             return "number"
@@ -344,15 +364,17 @@ class DataStory:
         """
         if column not in df.columns:
             raise KeyError(f"Column '{column}' was not found in the table.")
-        if (df.columns == column).sum() > 1:
-            raise ValueError(f"Table has more than one column named '{column}'.")
+        if list(df.columns).count(column) > 1:
+            raise ValueError(
+                f"The table has more than one column named '{column}'. "
+                "Rename the columns so each name is used once."
+            )
         kind = DataStory.kind_of(df[column])
         if kind in ("number", "text_number"):
             return NumberDescriber(column)
         if kind == "date":
             return DateDescriber(column)
         return CategoryDescriber(column)
-
 
     def tell(self, df):
         """Write the story for a table.
@@ -361,16 +383,23 @@ class DataStory:
             df (pandas.DataFrame): The table to describe.
 
         Returns:
-            Story: The sentences, grouped by column.
+            Story: The sentences, grouped by column. The table itself is
+            never changed.
 
         Raises:
             TypeError: If ``df`` is not a pandas DataFrame, or a rule was set
                 for a column that does not hold numbers.
             KeyError: If a requested column, or a column named in ``rules``,
                 is not in the table.
+            ValueError: If the table has two columns with the same name.
         """
         if not isinstance(df, pd.DataFrame):
             raise TypeError("DataStory needs a pandas DataFrame.")
+        if df.columns.duplicated().any():
+            raise ValueError(
+                "The table has columns with the same name. "
+                "Rename the columns so each name is used once."
+            )
 
         columns = list(df.columns) if self._columns is None else self._columns
         unknown = [column for column in columns if column not in df.columns]
@@ -443,9 +472,14 @@ class DataStory:
         column ranks last. Ties go to the earlier column. The
         winners are put back in their normal order.
 
+        Args:
+            parts (list): The ``_Part`` blocks built by ``tell``, in order.
+
         Returns:
             tuple: ``(parts, left_out)`` where ``parts`` only holds the kept
-            sentences (blocks that lost every sentence are removed).
+            sentences (blocks that lost every sentence are removed) and
+            ``left_out`` is how many sentences were dropped (0 when there is
+            no limit or the story already fits).
         """
         total = sum(len(part.sentences) for part in parts)
         limit = self._max_sentences
