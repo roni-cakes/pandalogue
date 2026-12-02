@@ -22,7 +22,7 @@ from .missing import MissingDescriber
 from .number import NumberDescriber
 from .relationship import RelationshipDescriber
 from .rule import RuleDescriber
-from .utils import count_empty, looks_like_id, mixes_numbers_and_words, text_to_numbers
+from .utils import count_empty, looks_like_id, mixes_numbers_and_words, text_to_numbers, is_real_number_dtype
 
 
 class Story:
@@ -313,9 +313,7 @@ class DataStory:
             str: ``"number"``, ``"date"``, ``"text_number"`` (numbers saved as
             text), ``"mixed"`` (numbers and words together), or ``"category"``.
         """
-        if is_bool_dtype(series):
-            return "category"
-        if is_numeric_dtype(series):
+        if is_real_number_dtype(series):
             return "number"
         if is_datetime64_any_dtype(series):
             return "date"
@@ -342,15 +340,19 @@ class DataStory:
 
         Raises:
             KeyError: If the column is not in the table.
+            ValueError: If the table has two columns with this name.
         """
         if column not in df.columns:
             raise KeyError(f"Column '{column}' was not found in the table.")
+        if (df.columns == column).sum() > 1:
+            raise ValueError(f"Table has more than one column named '{column}'.")
         kind = DataStory.kind_of(df[column])
         if kind in ("number", "text_number"):
             return NumberDescriber(column)
         if kind == "date":
             return DateDescriber(column)
         return CategoryDescriber(column)
+
 
     def tell(self, df):
         """Write the story for a table.
