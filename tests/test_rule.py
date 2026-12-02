@@ -434,3 +434,10 @@ def test_works_in_a_set():
         RuleDescriber("x", bad_above=4),
     }
     assert len(rules) == 2
+
+def test_complex_number_column_raises_type_error():
+    """Complex number columns are not real numbers, so they raise TypeError."""
+    df = pd.DataFrame({"z": [1 + 2j, 3 + 4j]})
+    with pytest.raises(TypeError):
+        RuleDescriber("z", bad_above=3).describe(df)
+
