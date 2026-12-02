@@ -7,6 +7,7 @@ with one value or all the same value, and the errors for columns that are not
 numbers.
 """
 
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -15,17 +16,14 @@ from pandalogue.base import BaseDescriber
 from pandalogue.number import NumberDescriber
 
 
-# ---------- the parent class ----------
-
 def test_is_a_base_describer():
-    """NumberDescriber is a child of BaseDescriber, so it follows the same plug rules."""
+    """Verify that NumberDescriber is an instance of BaseDescriber."""
     assert isinstance(NumberDescriber("grade"), BaseDescriber)
 
 
-# ---------- the normal sentences ----------
-
 def test_normal_column_gives_two_sentences():
-    """A normal column gets two sentences: average and middle, then lowest and highest."""
+    """Verify that a number column gives an average/middle and a lowest/highest
+    sentence."""
     df = pd.DataFrame({"grade": [62, 85, 98]})
     assert NumberDescriber("grade").describe(df) == [
         "The average grade is 81.67, and the middle value is 85.",
@@ -34,7 +32,7 @@ def test_normal_column_gives_two_sentences():
 
 
 def test_whole_numbers_have_no_decimals():
-    """A whole-number average is written without decimals (85, not 85.0)."""
+    """Verify that an average that is a whole number is shown without decimals."""
     df = pd.DataFrame({"grade": [80, 90]})
     assert NumberDescriber("grade").describe(df)[0] == (
         "The average grade is 85, and the middle value is 85."
@@ -42,7 +40,7 @@ def test_whole_numbers_have_no_decimals():
 
 
 def test_one_decimal_is_kept_when_needed():
-    """An average such as 85.5 keeps its decimal."""
+    """Verify that an average and middle value of 85.5 keep their one decimal."""
     df = pd.DataFrame({"grade": [80, 91]})
     assert NumberDescriber("grade").describe(df)[0] == (
         "The average grade is 85.5, and the middle value is 85.5."
@@ -50,17 +48,15 @@ def test_one_decimal_is_kept_when_needed():
 
 
 def test_big_numbers_get_commas():
-    """Big numbers are written with commas, such as 2,000,000."""
+    """Verify that the lowest and highest values are shown with thousands separators."""
     df = pd.DataFrame({"pay": [1000, 2000000]})
     assert NumberDescriber("pay").describe(df)[1] == (
         "The lowest pay is 1,000 and the highest is 2,000,000."
     )
 
 
-# ---------- empty cells, one value and the same value ----------
-
 def test_empty_cells_are_ignored():
-    """Empty cells are left out before the numbers are described."""
+    """Verify that empty cells are left out of the average and middle value."""
     df = pd.DataFrame({"grade": [60, None, 100]})
     assert NumberDescriber("grade").describe(df)[0] == (
         "The average grade is 80, and the middle value is 80."
@@ -68,7 +64,7 @@ def test_empty_cells_are_ignored():
 
 
 def test_all_empty_column():
-    """A column with no numbers at all gets one sentence saying so."""
+    """Verify that a column of only empty cells says it has no numbers to describe."""
     df = pd.DataFrame({"grade": [None, None]}, dtype=float)
     assert NumberDescriber("grade").describe(df) == [
         "The grade column has no numbers to describe."
@@ -76,21 +72,19 @@ def test_all_empty_column():
 
 
 def test_single_value():
-    """A column holding one value gets its own wording."""
+    """Verify that a column with one number says it is the only value."""
     df = pd.DataFrame({"grade": [90]})
     assert NumberDescriber("grade").describe(df) == ["The only value in grade is 90."]
 
 
 def test_all_values_the_same():
-    """When every value is the same, one sentence says so."""
+    """Verify that a column of identical numbers says every value is that number."""
     df = pd.DataFrame({"grade": [75, 75, 75]})
     assert NumberDescriber("grade").describe(df) == ["Every value in grade is 75."]
 
 
-# ---------- the return type, errors and repr ----------
-
 def test_returns_list_of_strings():
-    """describe() follows the plug rule: it always returns a list of text sentences."""
+    """Verify that describe returns a list in which every item is a string."""
     df = pd.DataFrame({"grade": [1, 2, 3]})
     result = NumberDescriber("grade").describe(df)
     assert isinstance(result, list)
@@ -98,35 +92,35 @@ def test_returns_list_of_strings():
 
 
 def test_missing_column_raises_key_error():
-    """A column that is not in the table raises KeyError."""
+    """Verify that describing a column that is not in the table raises KeyError."""
     df = pd.DataFrame({"grade": [1, 2, 3]})
     with pytest.raises(KeyError):
         NumberDescriber("age").describe(df)
 
 
 def test_text_column_raises_type_error():
-    """A text column is not numbers, so it raises TypeError."""
+    """Verify that describing a text column raises TypeError."""
     df = pd.DataFrame({"choice": ["A", "B", "A"]})
     with pytest.raises(TypeError):
         NumberDescriber("choice").describe(df)
 
 
 def test_true_false_column_raises_type_error():
-    """A True/False column is not treated as numbers, so it raises TypeError."""
+    """Verify that describing a True/False column raises TypeError."""
     df = pd.DataFrame({"passed": [True, False, True]})
     with pytest.raises(TypeError):
         NumberDescriber("passed").describe(df)
 
 
 def test_repr_comes_from_the_parent():
-    """repr is inherited from BaseDescriber and shows the class name and the column."""
+    """Verify that the repr shows the class name and column, as the parent defines."""
     assert repr(NumberDescriber("grade")) == "NumberDescriber(column='grade')"
 
 
 # ---------- the middle value (median) ----------
 
 def test_far_apart_average_and_middle_use_but():
-    """When the average and the middle value are far apart, the sentence says 'but'."""
+    """Verify that an average far from the middle value is joined with "but"."""
     df = pd.DataFrame({"pay": [100, 105, 110, 100, 1000000, 105, 99]})
     assert NumberDescriber("pay").describe(df)[0] == (
         "The average pay is 142,945.57, but the middle value is 105."
@@ -134,7 +128,7 @@ def test_far_apart_average_and_middle_use_but():
 
 
 def test_close_average_and_middle_use_and():
-    """When the average and the middle value are close, the sentence says 'and'."""
+    """Verify that an average close to the middle value is joined with "and"."""
     df = pd.DataFrame({"x": [1, 2, 3, 4, 5]})
     assert NumberDescriber("x").describe(df)[0] == (
         "The average x is 3, and the middle value is 3."
@@ -142,7 +136,8 @@ def test_close_average_and_middle_use_and():
 
 
 def test_middle_value_is_the_median_for_an_even_count():
-    """With an even number of values, the middle value is the mean of the two in the middle."""
+    """Verify that the middle value of an even count is the mean of the two centre
+    values."""
     df = pd.DataFrame({"x": [1, 2, 3, 100]})
     assert "the middle value is 2.5." in NumberDescriber("x").describe(df)[0]
 
@@ -150,7 +145,7 @@ def test_middle_value_is_the_median_for_an_even_count():
 # ---------- small numbers ----------
 
 def test_small_numbers_are_not_shown_as_zero():
-    """Small numbers such as 0.0002 are written as they are, not rounded down to 0."""
+    """Verify that very small numbers keep enough decimals not to look like zero."""
     df = pd.DataFrame({"rate": [0.0001, 0.0003, 0.0002]})
     assert NumberDescriber("rate").describe(df) == [
         "The average rate is 0.0002, and the middle value is 0.0002.",
@@ -174,14 +169,17 @@ def test_small_numbers_are_not_shown_as_zero():
     ],
 )
 def test_format_number(value, expected):
-    """The number formatter gives the expected text for decimals, tiny, negative and big values."""
+    """Verify that _format_number uses 2 decimals with commas, keeps two meaningful
+    digits for small numbers, uses scientific form below 0.000001 and drops trailing
+    zeros."""
     assert NumberDescriber._format_number(value) == expected
 
 
-# ---------- infinite values ----------
+# ---------- infinity ----------
 
 def test_infinite_values_are_left_out_and_mentioned():
-    """Infinite values are left out of the numbers, and a last sentence says so."""
+    """Verify that an infinite value is left out of the statistics and a note says
+    so."""
     df = pd.DataFrame({"x": [1, 2, 3, np.inf]})
     assert NumberDescriber("x").describe(df) == [
         "The average x is 2, and the middle value is 2.",
@@ -191,13 +189,14 @@ def test_infinite_values_are_left_out_and_mentioned():
 
 
 def test_several_infinite_values_use_plural():
-    """More than one infinite value uses 'values were', not 'value was'."""
+    """Verify that two infinite values (inf and -inf) give the last sentence
+    "2 infinite values were left out."."""
     df = pd.DataFrame({"x": [1.0, 2.0, np.inf, -np.inf]})
     assert NumberDescriber("x").describe(df)[-1] == "2 infinite values were left out."
 
 
 def test_only_infinite_values():
-    """A column with only infinite values has no numbers left, and says so."""
+    """Verify that only infinite values give a no-numbers sentence plus the note."""
     df = pd.DataFrame({"x": [np.inf, -np.inf]})
     assert NumberDescriber("x").describe(df) == [
         "The x column has no numbers to describe.",
@@ -206,7 +205,8 @@ def test_only_infinite_values():
 
 
 def test_one_value_left_after_infinity():
-    """If one real value is left after removing infinity, it gets the single-value wording."""
+    """Verify that one finite value plus infinity gives the only-value sentence and a
+    note."""
     df = pd.DataFrame({"x": [7.0, np.inf]})
     assert NumberDescriber("x").describe(df) == [
         "The only value in x is 7.",
@@ -215,21 +215,42 @@ def test_one_value_left_after_infinity():
 
 
 def test_infinity_and_empty_cells_together():
-    """Infinite values and empty cells can both be left out at the same time."""
+    """Verify that empty cells and an infinite value are both left out of the
+    average."""
     df = pd.DataFrame({"x": [1.0, None, 3.0, np.inf]})
     assert NumberDescriber("x").describe(df)[0].startswith("The average x is 2,")
 
 
 def test_no_infinity_note_when_there_is_none():
-    """No note about infinite values is written when there are none."""
+    """Verify that no sentence mentions infinite values when the column has none."""
     df = pd.DataFrame({"x": [1, 2, 3]})
     assert not any("infinite" in sentence for sentence in NumberDescriber("x").describe(df))
 
 
 def test_average_just_at_the_but_limit_still_says_and():
-    """When the gap between average and middle is exactly 10% of the range, it still says 'and'."""
+    """Verify that an average exactly 10% of the range away from the middle value
+    (4.2 vs 4, range 2) still uses "and"."""
     # average 4.2, middle 4, range 2: the gap is exactly 10% of the range
     df = pd.DataFrame({"x": [3, 4, 4, 5, 5]})
     assert NumberDescriber("x").describe(df)[0] == (
         "The average x is 4.2, and the middle value is 4."
     )
+
+
+# ---------- complex numbers and repeated column names ----------
+
+
+def test_complex_number_column_raises_type_error():
+    """Verify that a complex-number column raises TypeError instead of printing wrong
+    values."""
+    df = pd.DataFrame({"z": [1 + 2j, 3 + 4j]})
+    with pytest.raises(TypeError):
+        NumberDescriber("z").describe(df)
+
+
+def test_duplicate_column_names_raise_value_error():
+    """Verify that a table with two columns of the same name raises ValueError."""
+    df = pd.DataFrame([[1, 2], [3, 4]], columns=["x", "x"])
+    with pytest.raises(ValueError, match="more than one column"):
+        NumberDescriber("x").describe(df)
+
