@@ -8,10 +8,10 @@ and normal in another). It only reports on the rules the user gives it.
 import math
 
 import numpy as np
-from pandas.api.types import is_bool_dtype, is_numeric_dtype
 
 from .base import BaseDescriber
 from .utils import format_number, format_percent, infinite_note, is_real_number_dtype
+
 
 _INFINITY = float("inf")
 
