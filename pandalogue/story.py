@@ -217,6 +217,9 @@ class DataStory:
         """
         if isinstance(columns, str):
             columns = [columns]
+        elif columns is not None:
+            columns = list(dict.fromkeys(columns))
+            
         if max_sentences is not None and (
             isinstance(max_sentences, bool)
             or not isinstance(max_sentences, int)
