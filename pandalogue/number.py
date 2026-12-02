@@ -7,10 +7,9 @@ out and mentioned in a note.
 """
 
 import numpy as np
-from pandas.api.types import is_bool_dtype, is_numeric_dtype
 
 from .base import BaseDescriber
-from .utils import format_number, infinite_note
+from .utils import format_number, infinite_note, is_real_number_dtype
 
 
 class NumberDescriber(BaseDescriber):
@@ -43,11 +42,13 @@ class NumberDescriber(BaseDescriber):
 
         Raises:
             KeyError: If the column is not in the table.
-            TypeError: If the column does not hold numbers.
+            ValueError: If the table has two columns with this name.
+            TypeError: If the column does not hold numbers (True/False and
+                complex-number columns do not count).
         """
         self._check_column(df)
         values = df[self._column]
-        if is_bool_dtype(values) or not is_numeric_dtype(values):
+        if not is_real_number_dtype(values):
             raise TypeError(f"Column '{self._column}' does not hold numbers.")
 
         values = values.dropna()
