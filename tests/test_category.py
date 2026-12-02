@@ -228,14 +228,20 @@ def test_nan_and_pd_na_are_ignored():
 
 def test_ties_in_breakdown_are_alphabetical():
     """Verify tied counts are ordered alphabetically in both summary and breakdown."""
+    df = pd.DataFrame({"pet": ["zebra", "apple", "zebra", "apple", "cat"]})
+    first, second = CategoryDescriber("pet").describe(df)
+    assert first == (
+        "The most common pet answers are apple and zebra, each with 2 of 5 answers (40%)."
+    )
+    assert second == "Here is how the answers split: apple 40%, zebra 40% and cat 20%."
+
+
+def test_all_answers_different_gives_one_sentence_whatever_the_order():
+    """Verify that four different answers give the single 'all different' sentence."""
     df = pd.DataFrame({"pet": ["zebra", "cat", "apple", "dog"]})
     assert CategoryDescriber("pet").describe(df) == [
         "All 4 answers in pet are different from each other."
     ]
-    df_tied = pd.DataFrame({"pet": ["zebra", "apple", "zebra", "apple", "cat"]})
-    assert CategoryDescriber("pet").describe(df_tied)[1] == (
-        "Here is how the answers split: apple 40%, zebra 40% and cat 20%."
-    )
 
 
 def test_truncation_at_max_shown_boundary():
