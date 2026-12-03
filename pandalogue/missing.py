@@ -30,6 +30,7 @@ class MissingDescriber(BaseDescriber):
 
         Raises:
             KeyError: If the column is not in the table.
+            ValueError: If the table has two columns with this name.
         """
         self._check_column(df)
         name = self._column
@@ -47,4 +48,3 @@ class MissingDescriber(BaseDescriber):
             f"The {name} column has {count_text(missing, 'empty cell')} "
             f"out of {total} ({format_percent(missing, total)})."
         ]
-
