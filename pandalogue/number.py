@@ -88,13 +88,16 @@ class NumberDescriber(BaseDescriber):
     def _format_number(value):
         """Turn a number into friendly text, such as 85 instead of 85.0.
 
-        This keeps the old name; the work is done by ``utils.format_number``.
+        This is a thin wrapper kept so ``NumberDescriber`` has its own
+        formatting hook (it appears in the class design); the work is done by
+        ``utils.format_number``, the same function every other describer uses.
 
         Args:
             value (float): The number to show.
 
         Returns:
-            str: The number as text (small numbers keep their first digits).
+            str: The number as text: commas for thousands, at most two
+            decimals, small numbers keep their first two meaningful digits,
+            and numbers below 0.000001 use scientific form.
         """
         return format_number(value)
-
