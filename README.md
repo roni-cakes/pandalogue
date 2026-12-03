@@ -149,8 +149,6 @@ For a longer walk-through, run the demo from the project folder. It covers every
 python demo.py
 ```
 
-There is also a notebook version, `demo.ipynb`, with an explanation between the code cells. Open it with Jupyter (`jupyter notebook demo.ipynb`) and choose **Kernel > Restart & Run All**. See `docs/CODE_EXPLAINER.md` for a file-by-file guide to the code.
-
 ## How the code is organized
 
 ```
@@ -166,10 +164,9 @@ pandalogue/
 │   ├── rule.py           RuleDescriber (optional)
 │   ├── story.py          Story and DataStory
 │   └── utils.py          shared helpers (see below)
-├── tests/                unit tests (one file per module, plus test_demo.py)
+├── tests/                unit tests (one file per module)
 ├── contracts.py          the contract: every class, property and method (reference only)
 ├── demo.py               example usage (run it: python demo.py)
-├── demo.ipynb            the same walk-through as a notebook, with explanations
 ├── setup.py              packaging
 ├── requirements.txt
 └── LICENSE
@@ -195,7 +192,7 @@ python -m pytest --doctest-modules pandalogue
 
 | Member | Owns | Tests |
 |---|---|---|
-| Marc Ahron C. Alfar (A) | `base.py` (`BaseDescriber`), `rule.py` (`RuleDescriber`), `contracts.py`, `demo.py`, README, `docs/`, `MANIFEST.in`, narrative reports, `setup.py`, PyPI upload | `test_base.py`, `test_rule.py`, `test_demo.py` |
+| Marc Ahron C. Alfar (A) | `base.py` (`BaseDescriber`), `rule.py` (`RuleDescriber`), `contracts.py`, `demo.py`, README, narrative reports, `setup.py`, PyPI upload | `test_base.py`, `test_rule.py` |
 | Mark Jay Macaya (B) | `category.py` (`CategoryDescriber`), `missing.py` (`MissingDescriber`), `date.py` (`DateDescriber`) | `test_category.py`, `test_missing.py`, `test_date.py` |
 | Maria Taboclaon (C) | `story.py` (`Story`, `DataStory`), `number.py` (`NumberDescriber`) | `test_story.py`, `test_number.py` |
 | Mc Lloyd Murillo (D) | `utils.py`, `relationship.py` (`RelationshipDescriber`), `__init__.py` | `test_utils.py`, `test_relationship.py`, `test_init.py` |
