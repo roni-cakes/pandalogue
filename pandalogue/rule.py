@@ -12,7 +12,6 @@ import numpy as np
 from .base import BaseDescriber
 from .utils import format_number, format_percent, infinite_note, is_real_number_dtype
 
-
 _INFINITY = float("inf")
 
 
@@ -32,7 +31,16 @@ def _check_cutoff(label, value):
 
 
 def _contains(interval, point):
-    """Tell whether a number sits inside an interval ``(low, high, low_closed, high_closed)``."""
+    """Tell whether a number sits inside an interval.
+
+    Args:
+        interval (tuple): ``(low, high, low_closed, high_closed)``. The two
+            flags say whether the ends themselves belong to the interval.
+        point (int or float): The number to test.
+
+    Returns:
+        bool: True if the number is inside the interval.
+    """
     low, high, low_closed, high_closed = interval
     above_low = low < point or (low == point and low_closed)
     below_high = point < high or (point == high and high_closed)
@@ -40,7 +48,15 @@ def _contains(interval, point):
 
 
 def _overlap(first, second):
-    """Tell whether two intervals share at least one number."""
+    """Tell whether two intervals share at least one number.
+
+    Args:
+        first (tuple): ``(low, high, low_closed, high_closed)``.
+        second (tuple): Another interval in the same form.
+
+    Returns:
+        bool: True if some number sits inside both intervals.
+    """
     low = max(first[0], second[0])
     high = min(first[1], second[1])
     if low < high:
@@ -239,7 +255,9 @@ class RuleDescriber(BaseDescriber):
 
         Raises:
             KeyError: If the column is not in the table.
-            TypeError: If the column does not hold numbers.
+            ValueError: If the table has two columns with this name.
+            TypeError: If the column does not hold numbers (text, dates,
+                True/False and complex numbers do not count).
         """
         self._check_column(df)
         values = df[self._column]
@@ -275,6 +293,11 @@ class RuleDescriber(BaseDescriber):
     def _one_sided(numbers, above, below):
         """Find the values above and/or below a cutoff, and name the condition.
 
+        Args:
+            numbers (numpy.ndarray): The finite values to test.
+            above (int, float or None): Values above this match. None skips it.
+            below (int, float or None): Values below this match. None skips it.
+
         Returns:
             tuple: ``(mask, text)``, where ``mask`` marks the matching values
             and ``text`` is such as ``"above 3"`` or ``"below 1 or above 3"``.
@@ -291,7 +314,18 @@ class RuleDescriber(BaseDescriber):
 
     @staticmethod
     def _sentence(name, count, total, condition, label):
-        """Write the sentence for one kind of rule (see ``describe``)."""
+        """Write the sentence for one kind of rule (see ``describe``).
+
+        Args:
+            name (str): The column name.
+            count (int): How many values match the condition.
+            total (int): How many usable values the column has.
+            condition (str): The condition in words, such as ``"above 3"``.
+            label (str): ``"bad"`` or ``"good"``.
+
+        Returns:
+            str: One sentence that ends with ``which you set as <label>.``
+        """
         ending = f"which you set as {label}."
         if total == 1:
             verb = "is" if count else "is not"
@@ -305,17 +339,24 @@ class RuleDescriber(BaseDescriber):
         return f"{count} of {total} values in {name} ({share}) {verb} {condition}, {ending}"
 
     def __repr__(self):
-        """Return text such as ``RuleDescriber(column='wait_hours', bad_above=3)``."""
+        """Return text such as ``RuleDescriber(column='wait_hours', bad_above=3)``.
+
+        Only the rules that were set are shown, in the fixed order of ``settings``.
+        """
         shown = "".join(f", {label}={value!r}" for label, value in self.settings.items())
         return f"{self.__class__.__name__}(column={self._column!r}{shown})"
 
     def __eq__(self, other):
-        """Equal when it is the same kind, with the same column and the same rules."""
+        """Equal when it is a RuleDescriber with the same column and the same rules.
+
+        Returns:
+            bool or NotImplemented: True or False for another RuleDescriber,
+            NotImplemented for any other type.
+        """
         if not isinstance(other, RuleDescriber):
             return NotImplemented
         return self._column == other._column and self.settings == other.settings
 
     def __hash__(self):
-        """Keep describers usable in sets and as dictionary keys."""
+        """Return a hash that matches ``==`` (column and rules), for sets and dict keys."""
         return hash((type(self).__name__, self._column, tuple(self.settings.items())))
-
