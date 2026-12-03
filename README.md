@@ -165,7 +165,6 @@ pandalogue/
 │   ├── story.py          Story and DataStory
 │   └── utils.py          shared helpers (see below)
 ├── tests/                unit tests (one file per module)
-├── contracts.py          the contract: every class, property and method (reference only)
 ├── demo.py               example usage (run it: python demo.py)
 ├── setup.py              packaging
 ├── requirements.txt
