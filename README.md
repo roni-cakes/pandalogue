@@ -35,7 +35,7 @@ Until then, install it from GitHub:
 pip install git+https://github.com/roni-cakes/pandalogue.git
 ```
 
-It needs Python 3.9 or newer and installs `pandas` and `numpy` for you.
+It needs Python 3.11 or newer and pandas 3.x (which also brings numpy). `pip` installs them for you.
 
 ## Quick example
 
