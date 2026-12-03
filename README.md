@@ -173,7 +173,6 @@ pandalogue/
 
 - `BaseDescriber` is the parent. It stores the column name and requires every child to write its own `describe()`, which always returns a list of sentences.
 - Each describer is a child that writes sentences in its own way. `RelationshipDescriber` is the only one with two columns: the first is `column`, the second is `other`. `RuleDescriber` is the optional one: it only speaks when you give it rules.
-- `contracts.py` is the contract that all of these classes follow. It lists every class, property, method and error rule, and the exact sentence wording, so the parts always fit together. It is a reference file: the library does not import it.
 - `DataStory` picks a describer for each column and collects the sentences into a `Story`.
 - `Story` keeps the sentences grouped by column. Print it for a readable report.
 - `utils.py` holds the helpers every part shares, most importantly one agreed rule for "is this cell empty?" (`None`, `NaN`, `NaT`, `""` and blank spaces all count), so the missing, category and story code always agree.
