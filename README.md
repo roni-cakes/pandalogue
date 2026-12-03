@@ -4,7 +4,7 @@ A Python library that turns a table of data into a short summary in plain Englis
 
 Tables and charts are hard to read for people who do not code. pandalogue looks at a column and writes simple sentences about it, so programmers can explain their data and everyone else can understand it.
 
-> **Status: version 0.1.0.** All features below are ready. See `docs/report2_notes.md` for what changed after the first version and why.
+> **Status: version 0.1.0.** All features below are ready. 
 
 ## What it does
 
@@ -59,7 +59,7 @@ The average grade is 82.2, and the middle value is 85.
 The lowest grade is 62 and the highest is 98.
 ```
 
-Empty cells are ignored by `NumberDescriber`. The first sentence says "but" instead of "and" when a few huge or tiny values pull the average far from the middle value. A text, True/False or complex-number column gives a clear `TypeError`, a column that is not in the table gives a `KeyError`, and a table with two columns of the same name gives a `ValueError`.
+Empty cells are ignored by `NumberDescriber`. The first sentence says "but" instead of "and" when a few huge or tiny values pull the average far from the middle value. A text, True/False or complex-number column gives a clear `TypeError`, a column that is not in the table gives a `KeyError`, and a table with two columns of the same name gives a `ValueError` (the same rules apply to every describer and to `DataStory.tell`).
 
 ### Describe a whole table in one call
 
@@ -141,13 +141,15 @@ RelationshipDescriber("hours_studied", "grade").describe(students)
 # ['hours_studied and grade tend to go up together (a strong link).']
 ```
 
-`CategoryDescriber` names at most 5 answers per sentence and sums up the rest as "and N more". Categories that no row uses are ignored. It gives a `TypeError` for number columns, so use `NumberDescriber` for those. Shares are shown with at most one decimal; a share above zero is never shown as `0%` (it reads `<0.1%`). `DateDescriber` gives a `TypeError` for anything that is not a date column.
+`CategoryDescriber` names at most 5 answers per sentence and sums up the rest as "and N more". Categories that no row uses are ignored. It gives a `TypeError` for number columns, so use `NumberDescriber` for those. Shares are shown with at most one decimal; a share above zero is never shown as `0%` (it reads `<0.1%`). `DateDescriber` gives a `TypeError` for anything that is not a date column, and counts whole days only. `RelationshipDescriber` needs two real number columns: text, True/False, date and complex-number columns give a `TypeError`.
 
-For a longer walk-through, including a messy table, run the demo:
+For a longer walk-through, run the demo from the project folder. It covers every describer, the optional rules, `DataStory` and `Story`, a messy table, the OOP ideas behind the design, and the clear errors:
 
 ```
 python demo.py
 ```
+
+There is also a notebook version, `demo.ipynb`, with an explanation between the code cells. Open it with Jupyter (`jupyter notebook demo.ipynb`) and choose **Kernel > Restart & Run All**. See `docs/CODE_EXPLAINER.md` for a file-by-file guide to the code.
 
 ## How the code is organized
 
@@ -164,9 +166,10 @@ pandalogue/
 │   ├── rule.py           RuleDescriber (optional)
 │   ├── story.py          Story and DataStory
 │   └── utils.py          shared helpers (see below)
-├── tests/                unit tests
+├── tests/                unit tests (one file per module, plus test_demo.py)
 ├── contracts.py          the contract: every class, property and method (reference only)
-├── demo.py               example usage
+├── demo.py               example usage (run it: python demo.py)
+├── demo.ipynb            the same walk-through as a notebook, with explanations
 ├── setup.py              packaging
 ├── requirements.txt
 └── LICENSE
@@ -192,7 +195,7 @@ python -m pytest --doctest-modules pandalogue
 
 | Member | Owns | Tests |
 |---|---|---|
-| Marc Ahron C. Alfar (A) | `base.py` (`BaseDescriber`), `rule.py` (`RuleDescriber`), `contracts.py`, `demo.py`, README, `narrative reports`, `setup.py`, PyPI upload | `test_base.py`, `test_rule.py` |
+| Marc Ahron C. Alfar (A) | `base.py` (`BaseDescriber`), `rule.py` (`RuleDescriber`), `contracts.py`, `demo.py`, README, `docs/`, `MANIFEST.in`, narrative reports, `setup.py`, PyPI upload | `test_base.py`, `test_rule.py`, `test_demo.py` |
 | Mark Jay Macaya (B) | `category.py` (`CategoryDescriber`), `missing.py` (`MissingDescriber`), `date.py` (`DateDescriber`) | `test_category.py`, `test_missing.py`, `test_date.py` |
 | Maria Taboclaon (C) | `story.py` (`Story`, `DataStory`), `number.py` (`NumberDescriber`) | `test_story.py`, `test_number.py` |
 | Mc Lloyd Murillo (D) | `utils.py`, `relationship.py` (`RelationshipDescriber`), `__init__.py` | `test_utils.py`, `test_relationship.py`, `test_init.py` |
