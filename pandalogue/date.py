@@ -9,10 +9,12 @@ from .utils import count_text
 class DateDescriber(BaseDescriber):
     """Describe a column of dates by the stretch of time it covers.
 
-    It says where the dates start, where they end, and how many days that
-    is. Empty cells (``NaT``) are ignored here; counting them is the job of
-    ``MissingDescriber``. Times of day are shown only when the column has
-    some that are not midnight.
+    It says where the dates start, where they end, and how many whole days
+    that is (a stretch of 1.5 days reads "1 day", and a stretch inside one day
+    reads "less than a day"). Empty cells (``NaT``) are ignored here; counting
+    them is the job of ``MissingDescriber``. Times of day are shown only when
+    the column has some that are not midnight. Time-zone-aware columns work
+    too.
 
     Example:
         >>> import pandas as pd
@@ -32,7 +34,9 @@ class DateDescriber(BaseDescriber):
 
         Raises:
             KeyError: If the column is not in the table.
-            TypeError: If the column does not hold dates.
+            ValueError: If the table has two columns with this name.
+            TypeError: If the column does not hold dates (text that merely
+                looks like a date is not a date column).
         """
         self._check_column(df)
         values = df[self._column]
