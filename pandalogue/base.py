@@ -1,7 +1,9 @@
 """The parent class for every describer in pandalogue.
 
 A describer looks at ONE column of a table and writes short sentences about it.
-NumberDescriber, CategoryDescriber and MissingDescriber all build on this class.
+Every describer in the library (NumberDescriber, CategoryDescriber,
+MissingDescriber, DateDescriber, RelationshipDescriber and RuleDescriber)
+inherits from this class.
 """
 
 from abc import ABC, abstractmethod
@@ -15,6 +17,11 @@ class BaseDescriber(ABC):
 
     Because this class is abstract, you cannot create a ``BaseDescriber``
     directly. You create one of its children instead.
+
+    The class also supplies the special methods that every child shares:
+    ``repr``, ``==`` (same class and same column) and ``hash`` (so describers
+    work in sets and as dictionary keys). Children call the protected helper
+    ``_check_column`` at the start of ``describe()``.
 
     Attributes:
         column (str): The name of the column this describer looks at.
@@ -57,10 +64,17 @@ class BaseDescriber(ABC):
 
         Returns:
             list[str]: Plain-English sentences, one per finding.
+
+        Raises:
+            KeyError: If the column is not in the table (children raise this
+                through ``_check_column``).
+            ValueError: If the table has two columns with this name.
+            TypeError: If the column holds the wrong kind of data for the
+                child describer (the exact rule is set by each child).
         """
 
     def _check_column(self, df):
-        """Make sure the column exists in the table.
+        """Make sure the column exists in the table exactly once.
 
         Children call this at the start of their ``describe()`` method.
 
@@ -92,4 +106,3 @@ class BaseDescriber(ABC):
     def __hash__(self):
         """Keep describers usable in sets and as dictionary keys."""
         return hash((type(self).__name__, self._column))
-
