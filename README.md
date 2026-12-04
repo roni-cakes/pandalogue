@@ -190,7 +190,7 @@ python -m pytest --doctest-modules pandalogue
 
 | Member | Owns | Tests |
 |---|---|---|
-| Marc Ahron C. Alfar (A) | `base.py` (`BaseDescriber`), `rule.py` (`RuleDescriber`), `contracts.py`, `demo.py`, README, narrative reports, `setup.py`, PyPI upload | `test_base.py`, `test_rule.py` |
+| Marc Ahron C. Alfar (A) | `base.py` (`BaseDescriber`), `rule.py` (`RuleDescriber`), `demo.py`, README, narrative reports, `setup.py`, PyPI upload | `test_base.py`, `test_rule.py` |
 | Mark Jay Macaya (B) | `category.py` (`CategoryDescriber`), `missing.py` (`MissingDescriber`), `date.py` (`DateDescriber`) | `test_category.py`, `test_missing.py`, `test_date.py` |
 | Maria Taboclaon (C) | `story.py` (`Story`, `DataStory`), `number.py` (`NumberDescriber`) | `test_story.py`, `test_number.py` |
 | Mc Lloyd Murillo (D) | `utils.py`, `relationship.py` (`RelationshipDescriber`), `__init__.py` | `test_utils.py`, `test_relationship.py`, `test_init.py` |
