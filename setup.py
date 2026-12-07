@@ -8,7 +8,7 @@ long_description = (Path(__file__).parent / "README.md").read_text(encoding="utf
 
 setup(
     name="pandalogue",
-    version="0.1.0",  # keep the same as __version__ in pandalogue/__init__.py
+    version="0.2.0", 
     description="Turn a table of data into a short summary in plain English.",
     long_description=long_description,
     long_description_content_type="text/markdown",
