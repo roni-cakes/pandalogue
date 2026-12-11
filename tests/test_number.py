@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 
 from pandalogue.base import BaseDescriber
-from pandalogue.number import NumberDescriber
+from pandalogue.describers import NumberDescriber
 
 
 def test_is_a_base_describer():
@@ -253,3 +253,31 @@ def test_duplicate_column_names_raise_value_error():
     with pytest.raises(ValueError, match="more than one column"):
         NumberDescriber("x").describe(df)
 
+
+
+@pytest.mark.parametrize(
+    "mean, middle, lowest, highest, expected",
+    [
+        (10, 4, 1, 20, True),      # gap 6 is more than 10% of the range (1.9)
+        (5, 4, 1, 20, False),      # gap 1 is less than 1.9
+        (4.9, 3, 1, 20, False),    # gap of exactly 10% of the range counts as close
+        (4, 4, 1, 20, False),      # same value
+        (1, 4, 1, 20, True),       # the average can be below the middle value too
+    ],
+)
+def test_is_far_apart_uses_ten_percent_of_the_range(mean, middle, lowest, highest, expected):
+    """Verify that is_far_apart is True only when the gap is more than 10% of the range."""
+    assert NumberDescriber.is_far_apart(mean, middle, lowest, highest) is expected
+
+
+def test_is_far_apart_works_on_the_class_and_on_an_object():
+    """Verify that the static helper can be called on the class and on an instance."""
+    assert NumberDescriber.is_far_apart(10, 4, 1, 20) is NumberDescriber("x").is_far_apart(10, 4, 1, 20)
+
+
+def test_is_far_apart_agrees_with_the_but_wording():
+    """Verify that describe says "but" exactly when is_far_apart is True."""
+    far = pd.DataFrame({"x": [1, 1, 1, 1, 100]})
+    close = pd.DataFrame({"x": [1, 2, 3, 4, 5]})
+    assert " but the middle value" in NumberDescriber("x").describe(far)[0]
+    assert " and the middle value" in NumberDescriber("x").describe(close)[0]
