@@ -1,29 +1,32 @@
- # pandalogue
+# pandalogue
 
 A Python library that turns a table of data into a short summary in plain English.
 
 Tables and charts are hard to read for people who do not code. pandalogue looks at a column and writes simple sentences about it, so programmers can explain their data and everyone else can understand it.
 
-> **Status: version 0.1.0.** All features below are ready. 
+> **Status: version 0.2.0.** All features below are ready. 
 
 ## What it does
 
-| Feature | Status |
-|---|---|
-| Number columns: average, middle value (median), lowest, highest (`NumberDescriber`) | Ready |
-| Small numbers shown properly (`0.0002`, not `0`) and infinite values left out with a note | Ready |
-| Choice columns: most common answer and each share (`CategoryDescriber`) | Ready |
-| Empty cells, including blank text: how many and what percent (`MissingDescriber`) | Ready |
-| Date columns: where they start, end, and how many days (`DateDescriber`) | Ready |
-| How two number columns move together, never "causes" (`RelationshipDescriber`) | Ready |
-| Whole-table summary in one call (`DataStory` and `Story`) | Ready |
-| `DataStory` skips ID-like columns, reads numbers saved as text, warns about mixed columns | Ready |
-| `DataStory(max_sentences=8)` keeps only the most useful sentences | Ready |
-| **Optional** rules: you say what counts as good or bad (`RuleDescriber`) | Ready |
+### Features
+
+- Number columns: average, middle value (median), lowest, highest (`NumberDescriber`)
+- Small numbers shown properly (`0.0002`, not `0`) and infinite values left out with a note
+- Choice columns: most common answer and each share (`CategoryDescriber`)
+- Empty cells, including blank text: how many and what percent (`MissingDescriber`)
+- Date columns: where they start, end, and how many days (`DateDescriber`)
+- How two number columns move together, never "causes" (`RelationshipDescriber`)
+- Whole-table summary in one call (`DataStory` and `Story`)
+- The shortest way in: `describe(df)` for a whole table, `describe(df, "col")` for one column, no describer to choose
+- One column as a plain list of sentences (`DataStory.describe_column`)
+- `DataStory` skips ID-like columns, reads numbers saved as text, warns about mixed columns
+- `DataStory(max_sentences=8)` keeps only the most useful sentences
+- **Optional** rules: you say what counts as good or bad (`RuleDescriber`)
+
 
 ## Installation
 
-Once it is published on PyPI:
+Install it from PyPI:
 
 ```
 pip install pandalogue
@@ -141,13 +144,48 @@ RelationshipDescriber("hours_studied", "grade").describe(students)
 # ['hours_studied and grade tend to go up together (a strong link).']
 ```
 
+Not sure which describer to use? You do not have to choose. The function `describe` is the shortest way in: give it a table, or a table and one column name, and it picks the right describer for you and adds the empty-cell sentence when there are gaps. It always returns a `Story`, so you can print it:
+
+```python
+from pandalogue import describe
+
+print(describe(pets, "pet"))       # one column, whatever kind it is
+print(describe(pets))              # the whole table
+describe(pets, "pet", include_missing=False)   # any DataStory setting works too
+```
+
+```
+About pet:
+  - The most common pet is cat, with 2 of 4 answers (50%).
+  - Here is how the answers split: cat 50%, bird 25% and dog 25%.
+  - The pet column has 1 empty cell out of 5 (20%).
+```
+
+With a column name, `describe` does not skip ID-like names (you named the column yourself) and adds no relationship sentences, because those involve two columns. If you want a plain list of sentences instead of a `Story`, use `DataStory.describe_column`:
+
+```python
+from pandalogue import DataStory, MissingDescriber
+
+DataStory.describe_column(pets, "pet")
+# ['The most common pet is cat, with 2 of 4 answers (50%).',
+#  'Here is how the answers split: cat 50%, bird 25% and dog 25%.',
+#  'The pet column has 1 empty cell out of 5 (20%).']
+
+MissingDescriber.columns_with_gaps(pets)   # which columns of a table have empty cells
+# ['pet']
+```
+
+Both are static methods, so you call them on the class without creating an object. `describe_column` does not skip ID-like column names (you named the column yourself) and adds no relationship sentences, because those involve two columns.
+
 `CategoryDescriber` names at most 5 answers per sentence and sums up the rest as "and N more". Categories that no row uses are ignored. It gives a `TypeError` for number columns, so use `NumberDescriber` for those. Shares are shown with at most one decimal; a share above zero is never shown as `0%` (it reads `<0.1%`). `DateDescriber` gives a `TypeError` for anything that is not a date column, and counts whole days only. `RelationshipDescriber` needs two real number columns: text, True/False, date and complex-number columns give a `TypeError`.
 
-For a longer walk-through, run the demo from the project folder. It covers every describer, the optional rules, `DataStory` and `Story`, a messy table, the OOP ideas behind the design, and the clear errors:
+For a longer walk-through, run the demo from the project folder. It covers every describer, the optional rules, `DataStory` and `Story`, a real CSV file (the Palmer Penguins data in `data/penguins_raw.csv`), a messy table, the OOP ideas behind the design, and the clear errors:
 
 ```
 python demo.py
 ```
+
+The CSV file is only used by the demo. It is in the GitHub repository but is not installed with `pip install pandalogue`.
 
 ## How the code is organized
 
@@ -156,15 +194,15 @@ pandalogue/
 ├── pandalogue/
 │   ├── __init__.py       version information and the public names
 │   ├── base.py           BaseDescriber (the parent class)
-│   ├── number.py         NumberDescriber
-│   ├── category.py       CategoryDescriber
+│   ├── describers.py     NumberDescriber, CategoryDescriber, DateDescriber
 │   ├── missing.py        MissingDescriber
-│   ├── date.py           DateDescriber
 │   ├── relationship.py   RelationshipDescriber
 │   ├── rule.py           RuleDescriber (optional)
 │   ├── story.py          Story and DataStory
 │   └── utils.py          shared helpers (see below)
 ├── tests/                unit tests (one file per module)
+├── data/
+│   └── penguins_raw.csv  real data used by the demo
 ├── demo.py               example usage (run it: python demo.py)
 ├── setup.py              packaging
 ├── requirements.txt
@@ -176,6 +214,13 @@ pandalogue/
 - `DataStory` picks a describer for each column and collects the sentences into a `Story`.
 - `Story` keeps the sentences grouped by column. Print it for a readable report.
 - `utils.py` holds the helpers every part shares, most importantly one agreed rule for "is this cell empty?" (`None`, `NaN`, `NaT`, `""` and blank spaces all count), so the missing, category and story code always agree.
+
+## What's new in 0.2.0
+
+- `NumberDescriber`, `CategoryDescriber` and `DateDescriber` now live together in one module, `pandalogue/describers.py`. The three old files (`number.py`, `category.py`, `date.py`) are gone. Importing from the package, such as `from pandalogue import NumberDescriber`, works exactly as before.
+- New function `describe(df)` / `describe(df, "col")`: one short call for a whole table or one column, so you do not have to choose a describer class first.
+- New static helpers: `DataStory.describe_column`, `MissingDescriber.count_missing`, `MissingDescriber.columns_with_gaps`, `NumberDescriber.is_far_apart`, `CategoryDescriber.rank_answers` and `DateDescriber.length_text`.
+- The demo reads a real CSV file.
 
 ## Running the tests
 
@@ -190,11 +235,15 @@ python -m pytest --doctest-modules pandalogue
 
 | Member | Owns | Tests |
 |---|---|---|
-| Marc Ahron C. Alfar (A) | `base.py` (`BaseDescriber`), `rule.py` (`RuleDescriber`), `demo.py`, README, narrative reports, `setup.py`, PyPI upload | `test_base.py`, `test_rule.py` |
-| Mark Jay Macaya (B) | `category.py` (`CategoryDescriber`), `missing.py` (`MissingDescriber`), `date.py` (`DateDescriber`) | `test_category.py`, `test_missing.py`, `test_date.py` |
-| Maria Taboclaon (C) | `story.py` (`Story`, `DataStory`), `number.py` (`NumberDescriber`) | `test_story.py`, `test_number.py` |
-| Mc Lloyd Murillo (D) | `utils.py`, `relationship.py` (`RelationshipDescriber`), `__init__.py` | `test_utils.py`, `test_relationship.py`, `test_init.py` |
+| Marc Ahron C. Alfar | `base.py` (`BaseDescriber`), `rule.py` (`RuleDescriber`), `demo.py`, README, narrative reports, `setup.py`, PyPI upload | `test_base.py`, `test_rule.py` |
+| Mark Jay Macaya | `describers.py` (`CategoryDescriber`, `DateDescriber`), `missing.py` (`MissingDescriber`) | `test_category.py`, `test_missing.py`, `test_date.py` |
+| Maria Taboclaon | `story.py` (`Story`, `DataStory`), `describers.py` (`NumberDescriber`) | `test_story.py`, `test_number.py` |
+| Mc Lloyd Murillo | `utils.py`, `relationship.py` (`RelationshipDescriber`), `__init__.py` | `test_utils.py`, `test_relationship.py`, `test_init.py` |
 
+
+## SOURCE
+
+`data/penguins_raw.csv` is the Palmer Penguins data (CC0, no rights reserved), collected by Dr. Kristen Gorman at Palmer Station LTER. Gorman KB, Williams TD, Fraser WR (2014) Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins (genus *Pygoscelis*). *PLoS ONE* 9(3): e90081. The data are distributed in the `palmerpenguins` package (Horst AM, Hill AP, Gorman KB, 2020, doi:10.5281/zenodo.3960218).
 
 pandalogue is an independent library built on pandas. It is not part of the pandas project.
 
