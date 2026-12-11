@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 
 from pandalogue.base import BaseDescriber
-from pandalogue.number import NumberDescriber
+from pandalogue.describers import NumberDescriber
 from pandalogue.rule import RuleDescriber
 
 
