@@ -8,7 +8,7 @@ long_description = (Path(__file__).parent / "README.md").read_text(encoding="utf
 
 setup(
     name="pandalogue",
-    version="0.2.0", 
+    version="0.2.0",  
     description="Turn a table of data into a short summary in plain English.",
     long_description=long_description,
     long_description_content_type="text/markdown",
