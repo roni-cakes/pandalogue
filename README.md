@@ -161,7 +161,40 @@ About pet:
   - The pet column has 1 empty cell out of 5 (20%).
 ```
 
-With a column name, `describe` does not skip ID-like names (you named the column yourself) and adds no relationship sentences, because those involve two columns. If you want a plain list of sentences instead of a `Story`, use `DataStory.describe_column`:
+A few things to know about each describer:
+
+- **`CategoryDescriber`** is for columns of choices, such as pets or clubs.
+  - A sentence names at most 5 answers. If there are more, the rest are counted, like "... E 10% and 3 more."
+  - A category that no row uses is ignored. If a column allows `a`, `b` and `z` but nobody picked `z`, `z` is not mentioned.
+  - Percentages have at most one decimal, like 66.7%. A share above zero is never shown as `0%`; it reads `<0.1%`.
+  - A column of numbers gives a `TypeError`. Use `NumberDescriber` for numbers.
+- **`DateDescriber`** is for columns of dates.
+  - A column that does not hold real dates gives a `TypeError`. Text such as `"2026-01-01"` is not a date column until you convert it with `pd.to_datetime`.
+  - It counts whole days only: 1.5 days reads "1 day", and less than 24 hours reads "less than a day".
+- **`RelationshipDescriber`** needs two columns of real numbers. If either column holds text, True/False, dates or complex numbers, it gives a `TypeError`.
+
+### Letting pandalogue choose the describer
+
+Not sure which describer to use? You do not have to choose. The function `describe` is the shortest way in: give it a table, or a table and one column name, and it picks the right describer for you and adds the empty-cell sentence when there are gaps. It always returns a `Story`, so you can print it:
+
+```python
+from pandalogue import describe
+
+print(describe(pets, "pet"))       # one column, whatever kind it is
+print(describe(pets))              # the whole table
+describe(pets, "pet", include_missing=False)   # any DataStory setting works too
+```
+
+```
+About pet:
+  - The most common pet is cat, with 2 of 4 answers (50%).
+  - Here is how the answers split: cat 50%, bird 25% and dog 25%.
+  - The pet column has 1 empty cell out of 5 (20%).
+```
+
+When you name a column, `describe` describes only that column. Because you chose it yourself, it is not skipped even if its name looks like an ID, and it adds no sentences about links between columns (a link needs two columns).
+
+If you would rather have a plain list of sentences than a `Story`, use `DataStory.describe_column`. `MissingDescriber.columns_with_gaps` lists which columns of a table have empty cells. Both can be called directly on the class, without creating an object first:
 
 ```python
 from pandalogue import DataStory, MissingDescriber
@@ -174,10 +207,6 @@ DataStory.describe_column(pets, "pet")
 MissingDescriber.columns_with_gaps(pets)   # which columns of a table have empty cells
 # ['pet']
 ```
-
-Both are static methods, so you call them on the class without creating an object. `describe_column` does not skip ID-like column names (you named the column yourself) and adds no relationship sentences, because those involve two columns.
-
-`CategoryDescriber` names at most 5 answers per sentence and sums up the rest as "and N more". Categories that no row uses are ignored. It gives a `TypeError` for number columns, so use `NumberDescriber` for those. Shares are shown with at most one decimal; a share above zero is never shown as `0%` (it reads `<0.1%`). `DateDescriber` gives a `TypeError` for anything that is not a date column, and counts whole days only. `RelationshipDescriber` needs two real number columns: text, True/False, date and complex-number columns give a `TypeError`.
 
 For a longer walk-through, run the demo from the project folder. It covers every describer, the optional rules, `DataStory` and `Story`, a real CSV file (the Palmer Penguins data in `data/penguins_raw.csv`), a messy table, the OOP ideas behind the design, and the clear errors:
 
