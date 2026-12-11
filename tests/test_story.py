@@ -12,9 +12,8 @@ optional rules, the errors, the read-only settings, and the special methods
 import pandas as pd
 import pytest
 
-from pandalogue.category import CategoryDescriber
-from pandalogue.number import NumberDescriber
-from pandalogue.story import DataStory, Story
+from pandalogue.describers import CategoryDescriber, NumberDescriber
+from pandalogue.story import DataStory, Story, describe
 
 
 @pytest.fixture
@@ -336,7 +335,7 @@ def test_date_columns_get_date_sentences():
 
 def test_describer_for_picks_date_describer():
     """Verify that describer_for returns a DateDescriber for a datetime column."""
-    from pandalogue.date import DateDescriber
+    from pandalogue.describers import DateDescriber
 
     df = pd.DataFrame({"when": pd.to_datetime(["2026-01-01"])})
     assert DataStory.describer_for(df, "when") == DateDescriber("when")
@@ -887,3 +886,136 @@ def test_a_limit_can_drop_the_skipped_id_sentence():
     assert story.skipped == []
     assert story.left_out == 1
     assert story.columns == ["x"]
+
+
+# ---------- describe_column: one column in one call ----------
+def test_describe_column_picks_the_right_describer_and_adds_missing():
+    """Verify that describe_column gives the category sentences plus the empty-cell sentence."""
+    pets = pd.DataFrame({"pet": ["cat", "cat", "bird", "dog", None]})
+    assert DataStory.describe_column(pets, "pet") == [
+        "The most common pet is cat, with 2 of 4 answers (50%).",
+        "Here is how the answers split: cat 50%, bird 25% and dog 25%.",
+        "The pet column has 1 empty cell out of 5 (20%).",
+    ]
+
+
+def test_describe_column_matches_that_columns_part_of_a_full_story(students):
+    """Verify that describe_column gives the same sentences as the column's part of a full story."""
+    story = DataStory(include_relationships=False).tell(students)
+    for column in ("grade", "club"):
+        assert DataStory.describe_column(students, column) == story.for_column(column)
+
+
+def test_describe_column_handles_dates_and_numbers_saved_as_text():
+    """Verify that date columns and numbers saved as text get the sentences of their own kind."""
+    df = pd.DataFrame({
+        "when": pd.to_datetime(["2026-01-01", "2026-03-05"]),
+        "score": ["80", "90"],
+    })
+    assert DataStory.describe_column(df, "when") == [
+        "The dates in when run from 2026-01-01 to 2026-03-05 (63 days)."
+    ]
+    assert "saved as text" in DataStory.describe_column(df, "score")[-1]
+
+
+def test_describe_column_does_not_skip_id_like_names():
+    """Verify that a column named like an ID is described, because the user asked for it."""
+    df = pd.DataFrame({"student_id": [1, 2, 3]})
+    assert DataStory.describe_column(df, "student_id")[0].startswith("The average student_id")
+
+
+def test_describe_column_adds_no_relationship_sentences():
+    """Verify that describe_column writes about the one column only, never about a pair."""
+    df = pd.DataFrame({"a": [1, 2, 3, 4, 5, 6], "b": [2, 4, 6, 8, 10, 12]})
+    assert all(" and b " not in sentence for sentence in DataStory.describe_column(df, "a"))
+
+
+def test_describe_column_errors():
+    """Verify the errors: KeyError for a missing column, TypeError for a non-table, ValueError for repeated names."""
+    df = pd.DataFrame({"a": [1, 2]})
+    with pytest.raises(KeyError):
+        DataStory.describe_column(df, "zz")
+    with pytest.raises(TypeError):
+        DataStory.describe_column([1, 2], "a")
+    repeated = pd.DataFrame([[1, 2], [3, 4]], columns=["x", "x"])
+    with pytest.raises(ValueError):
+        DataStory.describe_column(repeated, "x")
+
+
+def test_describe_column_does_not_change_the_table(students):
+    """Verify that describe_column leaves the input DataFrame unchanged."""
+    snapshot = students.copy(deep=True)
+    DataStory.describe_column(students, "grade")
+    pd.testing.assert_frame_equal(students, snapshot)
+
+
+# ---------- describe(): the shortest way in ----------
+def test_describe_of_a_table_equals_a_default_story(students):
+    """Verify that describe(df) gives the same story as DataStory().tell(df)."""
+    assert str(describe(students)) == str(DataStory().tell(students))
+
+
+def test_describe_always_returns_a_story(students):
+    """Verify that describe returns a Story both for a table and for one column."""
+    assert isinstance(describe(students), Story)
+    assert isinstance(describe(students, "grade"), Story)
+
+
+def test_describe_one_column_gives_that_columns_sentences_and_missing_ones():
+    """Verify that describe(df, column) has only that column, with the empty-cell sentence."""
+    pets = pd.DataFrame({"pet": ["cat", "cat", "bird", "dog", None], "n": [1, 2, 3, 4, 5]})
+    story = describe(pets, "pet")
+    assert story.columns == ["pet"]
+    assert story.for_column("pet") == [
+        "The most common pet is cat, with 2 of 4 answers (50%).",
+        "Here is how the answers split: cat 50%, bird 25% and dog 25%.",
+        "The pet column has 1 empty cell out of 5 (20%).",
+    ]
+
+
+def test_describe_one_column_matches_describe_column(students):
+    """Verify that describe(df, column) holds the same sentences as DataStory.describe_column."""
+    for column in ("grade", "club"):
+        assert describe(students, column).for_column(column) == DataStory.describe_column(students, column)
+
+
+def test_describe_one_column_does_not_skip_ids_or_add_links():
+    """Verify that a single named column is described even if it looks like an ID, with no link sentences."""
+    df = pd.DataFrame({"student_id": [1, 2, 3, 4, 5, 6], "x": [2, 4, 6, 8, 10, 12]})
+    story = describe(df, "student_id")
+    assert story.skipped == []
+    assert story.columns == ["student_id"]
+
+
+def test_describe_passes_settings_to_datastory(students):
+    """Verify that settings such as include_missing and max_sentences reach DataStory."""
+    assert all("empty cell" not in s for s in describe(students, include_missing=False))
+    assert len(describe(students, max_sentences=3)) == 3
+    assert describe(students, "grade", include_missing=False).for_column("grade")[-1].startswith("The lowest grade")
+
+
+def test_describe_one_column_with_a_rule():
+    """Verify that a rule can be given together with a single column."""
+    waits = pd.DataFrame({"wait_hours": [1, 2, 4, 5, 1, 2, 1, 2, 1, 2]})
+    story = describe(waits, "wait_hours", rules={"wait_hours": {"bad_above": 3}})
+    assert any("which you set as bad" in s for s in story)
+
+
+def test_describe_errors(students):
+    """Verify the errors: both column and columns, a missing column, a non-table, a bad setting."""
+    with pytest.raises(ValueError):
+        describe(students, "grade", columns=["club"])
+    with pytest.raises(KeyError):
+        describe(students, "zz")
+    with pytest.raises(TypeError):
+        describe([1, 2, 3])
+    with pytest.raises(TypeError):
+        describe(students, colour="red")
+
+
+def test_describe_does_not_change_the_table(students):
+    """Verify that describe leaves the input DataFrame unchanged."""
+    snapshot = students.copy(deep=True)
+    describe(students)
+    describe(students, "grade")
+    pd.testing.assert_frame_equal(students, snapshot)
