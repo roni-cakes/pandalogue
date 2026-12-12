@@ -251,7 +251,7 @@ class CategoryDescriber(BaseDescriber):
         )
 
 
-  class DateDescriber(BaseDescriber):
+class DateDescriber(BaseDescriber):
     """Describe a column of dates by the stretch of time it covers.
 
     It says where the dates start, where they end, and how many whole days
