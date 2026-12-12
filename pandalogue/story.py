@@ -12,10 +12,8 @@ from itertools import combinations
 import pandas as pd
 from pandas.api.types import is_datetime64_any_dtype
 
-from .category import CategoryDescriber
-from .date import DateDescriber
+from .describers import CategoryDescriber, DateDescriber, NumberDescriber
 from .missing import MissingDescriber
-from .number import NumberDescriber
 from .relationship import RelationshipDescriber
 from .rule import RuleDescriber
 from .utils import (
@@ -462,6 +460,43 @@ class DataStory:
             story.add(part.topic, part.sentences, skipped=part.kind == "skipped")
         return story
 
+    @staticmethod
+    def describe_column(df, column):
+        """Describe ONE column in a single call, whatever kind of column it is.
+
+        This is a shortcut for people who do not want to remember which
+        describer to use. It picks the right describer for the column and also
+        adds the empty-cell sentence when the column has empty cells, so you
+        get the same sentences as the column's part of a full story. Nothing
+        is skipped (a column named like an ID is described too), and no
+        relationship sentences are added, because they involve two columns.
+
+        Args:
+            df (pandas.DataFrame): The table that holds the column.
+            column (str): The name of the column to describe.
+
+        Returns:
+            list[str]: The sentences about that column.
+
+        Raises:
+            TypeError: If ``df`` is not a pandas DataFrame.
+            KeyError: If the column is not in the table.
+            ValueError: If the table has two columns with the same name.
+
+        Example:
+            >>> import pandas as pd
+            >>> pets = pd.DataFrame({"pet": ["cat", "cat", "bird", "dog", None]})
+            >>> for sentence in DataStory.describe_column(pets, "pet"):
+            ...     print(sentence)
+            The most common pet is cat, with 2 of 4 answers (50%).
+            Here is how the answers split: cat 50%, bird 25% and dog 25%.
+            The pet column has 1 empty cell out of 5 (20%).
+        """
+        story = DataStory(
+            columns=[column], skip_ids=False, include_relationships=False
+        ).tell(df)
+        return story.for_column(column)
+
     def _keep_most_useful(self, parts):
         """Apply ``max_sentences``.
 
@@ -519,3 +554,50 @@ class DataStory:
             f"max_sentences={self._max_sentences!r}, "
             f"rules={self.rules!r})"
         )
+
+
+def describe(df, column=None, **settings):
+    """Describe a table, or one column of it, without choosing a describer.
+
+    This is the shortest way to use pandalogue. You do not need to know which
+    describer fits: the right one is picked for every column, and the empty-cell
+    sentence is added when a column has gaps. It always returns a ``Story``, so
+    you can print it, loop over it, or ask it for one column.
+
+    Args:
+        df (pandas.DataFrame): The table to describe.
+        column (str, optional): Describe only this column. When it is given,
+            the column is described even if its name looks like an ID, and no
+            relationship sentences are added (they involve two columns). By
+            default the whole table is described.
+        **settings: Any setting that ``DataStory`` takes, such as
+            ``include_missing``, ``max_sentences`` or ``rules``. With a single
+            ``column``, ``columns`` cannot also be given.
+
+    Returns:
+        Story: The sentences, grouped by column. The table itself is never
+        changed.
+
+    Raises:
+        ValueError: If both ``column`` and ``columns`` are given, or the table
+            has two columns with the same name.
+        TypeError: If ``df`` is not a pandas DataFrame, or a setting name is
+            not one that ``DataStory`` knows.
+        KeyError: If ``column`` is not in the table.
+
+    Example:
+        >>> import pandas as pd
+        >>> pets = pd.DataFrame({"pet": ["cat", "cat", "bird", "dog", None]})
+        >>> print(describe(pets, "pet"))
+        About pet:
+          - The most common pet is cat, with 2 of 4 answers (50%).
+          - Here is how the answers split: cat 50%, bird 25% and dog 25%.
+          - The pet column has 1 empty cell out of 5 (20%).
+    """
+    if column is None:
+        return DataStory(**settings).tell(df)
+    if "columns" in settings:
+        raise ValueError("Give either column or columns, not both.")
+    settings.setdefault("skip_ids", False)
+    settings.setdefault("include_relationships", False)
+    return DataStory(columns=[column], **settings).tell(df)
