@@ -32,7 +32,7 @@ Install it from PyPI:
 pip install pandalogue
 ```
 
-Until then, install it from GitHub:
+To install the latest development version from GitHub:
 
 ```
 pip install git+https://github.com/roni-cakes/pandalogue.git
@@ -144,23 +144,6 @@ RelationshipDescriber("hours_studied", "grade").describe(students)
 # ['hours_studied and grade tend to go up together (a strong link).']
 ```
 
-Not sure which describer to use? You do not have to choose. The function `describe` is the shortest way in: give it a table, or a table and one column name, and it picks the right describer for you and adds the empty-cell sentence when there are gaps. It always returns a `Story`, so you can print it:
-
-```python
-from pandalogue import describe
-
-print(describe(pets, "pet"))       # one column, whatever kind it is
-print(describe(pets))              # the whole table
-describe(pets, "pet", include_missing=False)   # any DataStory setting works too
-```
-
-```
-About pet:
-  - The most common pet is cat, with 2 of 4 answers (50%).
-  - Here is how the answers split: cat 50%, bird 25% and dog 25%.
-  - The pet column has 1 empty cell out of 5 (20%).
-```
-
 A few things to know about each describer:
 
 - **`CategoryDescriber`** is for columns of choices, such as pets or clubs.
@@ -232,6 +215,9 @@ pandalogue/
 ├── tests/                unit tests (one file per module)
 ├── data/
 │   └── penguins_raw.csv  real data used by the demo
+├── docs/
+│   ├── class_diagram.png the class diagram shown below
+│   └── class_diagram.mmd its Mermaid source (edit it on mermaid.live)
 ├── demo.py               example usage (run it: python demo.py)
 ├── setup.py              packaging
 ├── requirements.txt
