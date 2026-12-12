@@ -251,7 +251,7 @@ def test_equal_when_same_two_columns_in_the_same_order():
 
 def test_not_equal_to_other_kinds():
     """Verify that a RelationshipDescriber is not equal to another describer type."""
-    from pandalogue.number import NumberDescriber
+    from pandalogue.describers import NumberDescriber
 
     assert RelationshipDescriber("a", "b") != NumberDescriber("a")
 
