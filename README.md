@@ -244,6 +244,126 @@ pandalogue/
 - `Story` keeps the sentences grouped by column. Print it for a readable report.
 - `utils.py` holds the helpers every part shares, most importantly one agreed rule for "is this cell empty?" (`None`, `NaN`, `NaT`, `""` and blank spaces all count), so the missing, category and story code always agree.
 
+## Class Diagram
+
+```mermaid
+classDiagram
+    direction TB
+
+    class BaseDescriber {
+        <<abstract>>
+        #_column : str
+        +column : str
+        +describe(df)* list~str~
+        #_check_column(df)
+        +__repr__() str
+        +__eq__(other) bool
+        +__hash__() int
+    }
+
+    class NumberDescriber {
+        +describe(df) list~str~
+        +is_far_apart(mean, middle, lowest, highest)$ bool
+        -_format_number(value)$ str
+    }
+
+    class CategoryDescriber {
+        +MAX_SHOWN : int = 5
+        +describe(df) list~str~
+        +rank_answers(values)$ list
+    }
+
+    class DateDescriber {
+        +describe(df) list~str~
+        +length_text(first, last)$ str
+    }
+
+    class MissingDescriber {
+        +describe(df) list~str~
+        +count_missing(series)$ int
+        +columns_with_gaps(df)$ list
+    }
+
+    class RelationshipDescriber {
+        +MIN_ROWS : int = 5
+        -_other : str
+        +other : str
+        +correlation(df) float
+        +describe(df) list~str~
+        +strength_word(correlation)$ str
+        +__repr__() str
+        +__eq__(other) bool
+        +__hash__() int
+    }
+
+    class RuleDescriber {
+        <<optional>>
+        -_bad_above
+        -_bad_below
+        -_good_above
+        -_good_below
+        -_good_between
+        +settings : dict
+        +describe(df) list~str~
+        +__repr__() str
+        +__eq__(other) bool
+        +__hash__() int
+    }
+
+    class Story {
+        -_parts : dict
+        -_skipped : list
+        -_left_out : int
+        +columns : list
+        +sentences : list
+        +skipped : list
+        +left_out : int
+        +add(column, sentences, skipped)
+        +for_column(column) list~str~
+        +__len__() int
+        +__iter__()
+        +__str__() str
+        +__repr__() str
+    }
+
+    class DataStory {
+        +MIN_LINK : float = 0.4
+        -_columns : list
+        -_include_missing : bool
+        -_skip_ids : bool
+        -_include_relationships : bool
+        -_max_sentences : int
+        -_rules : dict
+        +tell(df) Story
+        +describe_column(df, column)$ list~str~
+        +describer_for(df, column)$ BaseDescriber
+        +kind_of(series)$ str
+        -_keep_most_useful(parts)
+        +__repr__() str
+    }
+
+    class describe {
+        <<function>>
+        +describe(df, column, settings) Story
+    }
+
+    BaseDescriber <|-- NumberDescriber : inherits
+    BaseDescriber <|-- CategoryDescriber : inherits
+    BaseDescriber <|-- DateDescriber : inherits
+    BaseDescriber <|-- MissingDescriber : inherits
+    BaseDescriber <|-- RelationshipDescriber : inherits
+    BaseDescriber <|-- RuleDescriber : inherits
+
+    DataStory ..> BaseDescriber : chooses and uses
+    DataStory ..> Story : creates and returns
+    DataStory o-- RuleDescriber : holds the user's rules
+    describe ..> DataStory : calls
+
+    note for BaseDescriber "utils.py holds the shared helper functions used by every describer and by DataStory"
+```
+
+
+
 ## What's new in 0.2.0
 
 - `NumberDescriber`, `CategoryDescriber` and `DateDescriber` now live together in one module, `pandalogue/describers.py`. The three old files (`number.py`, `category.py`, `date.py`) are gone. Importing from the package, such as `from pandalogue import NumberDescriber`, works exactly as before.
@@ -270,7 +390,7 @@ python -m pytest --doctest-modules pandalogue
 | Mc Lloyd Murillo | `utils.py`, `relationship.py` (`RelationshipDescriber`), `__init__.py` | `test_utils.py`, `test_relationship.py`, `test_init.py` |
 
 
-## SOURCE
+## Source
 
 `data/penguins_raw.csv` is the Palmer Penguins data (CC0, no rights reserved), collected by Dr. Kristen Gorman at Palmer Station LTER. Gorman KB, Williams TD, Fraser WR (2014) Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins (genus *Pygoscelis*). *PLoS ONE* 9(3): e90081. The data are distributed in the `palmerpenguins` package (Horst AM, Hill AP, Gorman KB, 2020, doi:10.5281/zenodo.3960218).
 
