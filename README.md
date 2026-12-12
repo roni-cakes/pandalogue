@@ -23,7 +23,6 @@ Tables and charts are hard to read for people who do not code. pandalogue looks 
 - `DataStory(max_sentences=8)` keeps only the most useful sentences
 - **Optional** rules: you say what counts as good or bad (`RuleDescriber`)
 
-
 ## Installation
 
 Install it from PyPI:
@@ -44,25 +43,33 @@ It needs Python 3.11 or newer and pandas 3.x (which also brings numpy). `pip` in
 
 ```python
 import pandas as pd
-from pandalogue import NumberDescriber
+from pandalogue import describe
 
 students = pd.DataFrame({
     "hours_studied": [2, 5, 8, 10, 4, 7],
     "grade": [62, 78, 88, 98, None, 85],
 })
 
-for sentence in NumberDescriber("grade").describe(students):
-    print(sentence)
+print(describe(students))
 ```
 
 Output:
 
 ```
-The average grade is 82.2, and the middle value is 85.
-The lowest grade is 62 and the highest is 98.
+About hours_studied:
+  - The average hours_studied is 6, and the middle value is 6.
+  - The lowest hours_studied is 2 and the highest is 10.
+
+About grade:
+  - The average grade is 82.2, and the middle value is 85.
+  - The lowest grade is 62 and the highest is 98.
+  - The grade column has 1 empty cell out of 6 (16.7%).
+
+About hours_studied and grade:
+  - hours_studied and grade tend to go up together (a strong link).
 ```
 
-Empty cells are ignored by `NumberDescriber`. The first sentence says "but" instead of "and" when a few huge or tiny values pull the average far from the middle value. A text, True/False or complex-number column gives a clear `TypeError`, a column that is not in the table gives a `KeyError`, and a table with two columns of the same name gives a `ValueError` (the same rules apply to every describer and to `DataStory.tell`).
+`describe(students, "grade")` describes just one column. Empty cells are left out of the numbers and reported in their own sentence. For more control, the sections below show each describer on its own.
 
 ### Describe a whole table in one call
 
@@ -128,10 +135,14 @@ Rules only work on number columns, and only on columns being described (a skippe
 
 ```python
 from pandalogue import (
-    CategoryDescriber, DateDescriber, MissingDescriber, RelationshipDescriber,
+    CategoryDescriber, MissingDescriber, NumberDescriber, RelationshipDescriber,
 )
 
 pets = pd.DataFrame({"pet": ["cat", "dog", "cat", "bird", None]})
+
+NumberDescriber("grade").describe(students)
+# ['The average grade is 82.2, and the middle value is 85.',
+#  'The lowest grade is 62 and the highest is 98.']
 
 CategoryDescriber("pet").describe(pets)
 # ['The most common pet is cat, with 2 of 4 answers (50%).',
@@ -146,6 +157,10 @@ RelationshipDescriber("hours_studied", "grade").describe(students)
 
 A few things to know about each describer:
 
+- **`NumberDescriber`** is for columns of numbers.
+  - Empty cells are ignored (they are reported by `MissingDescriber`). Infinite values are left out, with a note.
+  - The first sentence says "but" instead of "and" when a few huge or tiny values pull the average far from the middle value.
+  - A text, True/False or complex-number column gives a `TypeError`.
 - **`CategoryDescriber`** is for columns of choices, such as pets or clubs.
   - A sentence names at most 5 answers. If there are more, the rest are counted, like "... E 10% and 3 more."
   - A category that no row uses is ignored. If a column allows `a`, `b` and `z` but nobody picked `z`, `z` is not mentioned.
@@ -156,9 +171,11 @@ A few things to know about each describer:
   - It counts whole days only: 1.5 days reads "1 day", and less than 24 hours reads "less than a day".
 - **`RelationshipDescriber`** needs two columns of real numbers. If either column holds text, True/False, dates or complex numbers, it gives a `TypeError`.
 
+Every describer gives a `KeyError` if the column is not in the table, and a `ValueError` if two columns of the table have the same name. The same rules apply to `DataStory.tell`.
+
 ### Letting pandalogue choose the describer
 
-Not sure which describer to use? You do not have to choose. The function `describe` is the shortest way in: give it a table, or a table and one column name, and it picks the right describer for you and adds the empty-cell sentence when there are gaps. It always returns a `Story`, so you can print it:
+You do not have to choose a describer. The function `describe` from the quick example is the shortest way in: give it a table, or a table and one column name, and it picks the right describer for you and adds the empty-cell sentence when there are gaps. It always returns a `Story`, so you can print it:
 
 ```python
 from pandalogue import describe
@@ -373,7 +390,7 @@ python -m pytest --doctest-modules pandalogue
 | Mc Lloyd Murillo | `utils.py`, `relationship.py` (`RelationshipDescriber`), `__init__.py` | `test_utils.py`, `test_relationship.py`, `test_init.py` |
 
 
-## Source
+## Sample data
 
 `data/penguins_raw.csv` is the Palmer Penguins data (CC0, no rights reserved), collected by Dr. Kristen Gorman at Palmer Station LTER. Gorman KB, Williams TD, Fraser WR (2014) Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins (genus *Pygoscelis*). *PLoS ONE* 9(3): e90081. The data are distributed in the `palmerpenguins` package (Horst AM, Hill AP, Gorman KB, 2020, doi:10.5281/zenodo.3960218).
 
