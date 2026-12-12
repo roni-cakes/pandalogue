@@ -182,3 +182,35 @@ def test_duplicate_column_names_raise_value_error():
     with pytest.raises(ValueError, match="more than one column"):
         MissingDescriber("x").describe(df)
 
+
+
+def test_count_missing_counts_none_nan_and_blank_text():
+    """Verify that count_missing counts None, NaN and blank text, and no ordinary value."""
+    assert MissingDescriber.count_missing(pd.Series(["a", "", None, "  ", float("nan"), "b"])) == 4
+
+
+def test_count_missing_needs_no_object_and_matches_describe():
+    """Verify that count_missing works on the class and gives the number that describe reports."""
+    df = pd.DataFrame({"x": [1, None, 3, None]})
+    assert MissingDescriber.count_missing(df["x"]) == 2
+    assert MissingDescriber("x").describe(df) == ["The x column has 2 empty cells out of 4 (50%)."]
+
+
+def test_columns_with_gaps_lists_only_columns_with_empty_cells():
+    """Verify that columns_with_gaps returns the names of columns with empty cells, in table order."""
+    df = pd.DataFrame({"a": [1, 2], "b": [None, 3], "c": ["x", ""], "d": ["y", "z"]})
+    assert MissingDescriber.columns_with_gaps(df) == ["b", "c"]
+
+
+def test_columns_with_gaps_is_empty_for_a_complete_table():
+    """Verify that a table with no empty cells (or no columns) gives an empty list."""
+    assert MissingDescriber.columns_with_gaps(pd.DataFrame({"a": [1, 2]})) == []
+    assert MissingDescriber.columns_with_gaps(pd.DataFrame()) == []
+
+
+def test_columns_with_gaps_does_not_change_the_table():
+    """Verify that columns_with_gaps leaves the input DataFrame unchanged."""
+    df = pd.DataFrame({"a": [1, None], "b": ["", "x"]})
+    snapshot = df.copy(deep=True)
+    MissingDescriber.columns_with_gaps(df)
+    pd.testing.assert_frame_equal(df, snapshot)
