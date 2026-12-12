@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from pandalogue.base import BaseDescriber
-from pandalogue.category import CategoryDescriber
+from pandalogue.describers import CategoryDescriber
 
 
 def test_is_a_base_describer():
@@ -252,3 +252,20 @@ def test_truncation_at_max_shown_boundary():
     assert len(result) == 2
     assert result[1].endswith("and 1 more.")
     assert result[1].startswith("Here is how the answers split: A 28.6%, B 14.3%")
+
+def test_rank_answers_puts_the_biggest_group_first_then_alphabetical():
+    """Verify that rank_answers sorts by count (largest first), then alphabetically."""
+    answers = pd.Series(["b", "a", "b", "c", "a", "b"])
+    assert CategoryDescriber.rank_answers(answers) == [("b", 3), ("a", 2), ("c", 1)]
+
+
+def test_rank_answers_leaves_out_unused_categories():
+    """Verify that a category that no cell uses is not counted as an answer."""
+    answers = pd.Series(pd.Categorical(["x", "x"], categories=["x", "y"]))
+    assert CategoryDescriber.rank_answers(answers) == [("x", 2)]
+
+
+def test_rank_answers_of_an_empty_column_is_empty():
+    """Verify that a column with no answers gives an empty list."""
+    assert CategoryDescriber.rank_answers(pd.Series([], dtype=object)) == []
+    
