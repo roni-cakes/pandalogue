@@ -215,9 +215,6 @@ pandalogue/
 ├── tests/                unit tests (one file per module)
 ├── data/
 │   └── penguins_raw.csv  real data used by the demo
-├── docs/
-│   ├── class_diagram.png the class diagram shown below
-│   └── class_diagram.mmd its Mermaid source (edit it on mermaid.live)
 ├── demo.py               example usage (run it: python demo.py)
 ├── setup.py              packaging
 ├── requirements.txt
