@@ -54,11 +54,11 @@ def test_version_matches_setup_py():
 
 
 def test_all_lists_every_public_class_and_the_version():
-    """Verify that __all__ names every public class of the package and __version__."""
+    """Verify that __all__ names every public class, the describe function, and __version__."""
     expected = {
         "BaseDescriber", "CategoryDescriber", "DataStory", "DateDescriber",
         "MissingDescriber", "NumberDescriber", "RelationshipDescriber",
-        "RuleDescriber", "Story", "__version__",
+        "RuleDescriber", "Story", "__version__", "describe",
     }
     assert set(pandalogue.__all__) == expected
 
