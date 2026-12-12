@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from pandalogue.base import BaseDescriber
-from pandalogue.date import DateDescriber
+from pandalogue.describers import DateDescriber
 
 
 def make(values, name="when"):
@@ -169,3 +169,18 @@ def test_duplicate_column_names_raise_value_error():
     with pytest.raises(ValueError, match="more than one column"):
         DateDescriber("when").describe(df)
 
+
+
+@pytest.mark.parametrize(
+    "first, last, expected",
+    [
+        ("2026-01-01", "2026-03-05", "63 days"),
+        ("2026-01-01", "2026-01-02", "1 day"),
+        ("2026-01-01 00:00", "2026-01-02 12:00", "1 day"),
+        ("2026-01-01 09:00", "2026-01-01 17:00", "less than a day"),
+        ("2026-01-01", "2026-01-01", "less than a day"),
+    ],
+)
+def test_length_text_counts_whole_days(first, last, expected):
+    """Verify that length_text counts whole days and says "less than a day" under 24 hours."""
+    assert DateDescriber.length_text(pd.Timestamp(first), pd.Timestamp(last)) == expected
