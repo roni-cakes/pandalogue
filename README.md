@@ -247,6 +247,7 @@ pandalogue/
 ## Class Diagram
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'primaryColor': '#ffffff', 'primaryTextColor': '#000000', 'primaryBorderColor': '#000000', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'lineColor': '#000000', 'textColor': '#000000', 'mainBkg': '#ffffff', 'nodeBorder': '#000000', 'classText': '#000000', 'noteBkgColor': '#ffffff', 'noteTextColor': '#000000', 'noteBorderColor': '#000000'}}}%%
 classDiagram
     direction TB
 
@@ -361,7 +362,6 @@ classDiagram
 
     note for BaseDescriber "utils.py holds the shared helper functions used by every describer and by DataStory"
 ```
-
 
 
 ## What's new in 0.2.0
