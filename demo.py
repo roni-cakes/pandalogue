@@ -10,14 +10,17 @@ The demo walks through the library in the same order a new user would meet it:
 2. how two number columns move together,
 3. the OPTIONAL rules you set yourself (the library never guesses),
 4. ``DataStory``, which describes a whole table in one call,
-5. a messy, real-world style table,
+5. real and messy tables (a real CSV file, then a deliberately messy table),
 6. the OOP ideas behind the design (inheritance, polymorphism, special
    methods, encapsulation), and
 7. the clear errors you get when something is wrong.
 
-Everything below uses small, made-up tables, so the output is the same on
-every run.
+Most parts use small, made-up tables, so the output is the same on every
+run. Part 5 also reads a real CSV file, ``data/penguins_raw.csv`` (the Palmer
+Penguins data, CC0), which sits next to this file.
 """
+
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -33,7 +36,12 @@ from pandalogue import (
     RuleDescriber,
     Story,
     __version__,
+    describe,
 )
+
+
+# The real CSV file used in part 5 (it sits in the data folder next to this file).
+PENGUINS_CSV = Path(__file__).parent / "data" / "penguins_raw.csv"
 
 
 # ---------------------------------------------------------------------------
@@ -163,6 +171,16 @@ def demo_single_describers(students):
     show("Empty cells in hours_studied",
          MissingDescriber("hours_studied").describe(students))
 
+    print("You do not have to remember which describer to use. describe() picks it,")
+    print("and it also adds the empty-cell sentence when the column has gaps:")
+    print(describe(students, "club"))
+    print()
+    show("The same sentences as a plain list: DataStory.describe_column(students, 'club')",
+         DataStory.describe_column(students, "club"))
+    print("A static method checks the whole table for gaps in one go:")
+    print(f"  MissingDescriber.columns_with_gaps(students) -> "
+          f"{MissingDescriber.columns_with_gaps(students)}")
+
 
 def demo_relationships(students):
     """Show how RelationshipDescriber reports two columns moving together.
@@ -217,7 +235,7 @@ def demo_data_story(students):
         students (pandas.DataFrame): The tidy class table from ``make_students``.
     """
     section("4. The whole table in one call: DataStory and Story")
-    story = DataStory().tell(students)
+    story = describe(students)   # the same as DataStory().tell(students)
     print(story)
     print()
     print(f"A Story knows its size: len(story) = {len(story)}, repr = {story!r}")
@@ -248,9 +266,44 @@ def demo_data_story(students):
     print(DataStory(columns=["grade"], rules=rules).tell(students))
 
 
+def demo_real_csv():
+    """Read a real CSV file (Palmer Penguins) and describe it with DataStory.
+
+    The file is read with ``pandas.read_csv``. Two light clean-ups are made
+    first: the egg dates are turned into real dates, and each species name is
+    shortened to its first word. If the file is not found, a note is printed
+    and this part is skipped.
+    """
+    print("Part A: a real CSV file (Palmer Penguins, 344 penguins, CC0 data)")
+    print("Source: Gorman, Williams & Fraser (2014), Palmer Station LTER.")
+    print()
+    if not PENGUINS_CSV.is_file():
+        print(f"(Skipped: {PENGUINS_CSV} was not found.)")
+        print()
+        return
+
+    penguins = pd.read_csv(PENGUINS_CSV)
+    penguins["Date Egg"] = pd.to_datetime(penguins["Date Egg"])
+    penguins["Species"] = penguins["Species"].str.split().str[0]
+    print(f"{penguins.shape[0]} rows and {penguins.shape[1]} columns. "
+          f"Columns with empty cells: {MissingDescriber.columns_with_gaps(penguins)}")
+    print()
+
+    columns = ["Species", "Island", "Sex", "Date Egg",
+               "Body Mass (g)", "Flipper Length (mm)"]
+    print(DataStory(columns=columns).tell(penguins))
+    print()
+    print("The same call works on any table. Here is one column on its own:")
+    show("DataStory.describe_column(penguins, 'Sex')",
+         DataStory.describe_column(penguins, "Sex"))
+
+
 def demo_messy_table():
-    """Show DataStory on a messy table, where each column has a different problem."""
-    section("5. A MESSY table, like real data")
+    """Show a real CSV, then DataStory on a messy table where each column has a different problem."""
+    section("5. Real and messy tables")
+    demo_real_csv()
+    print("Part B: a deliberately MESSY made-up table, like real data can be")
+    print()
     orders = make_orders()
     print(orders)
     print()
